@@ -1,0 +1,1005 @@
+{
+  "@@locale": "en",
+  "appTitle": "Selfwright",
+  "ok": "OK",
+  "cancel": "Cancel",
+  "save": "Save",
+  "done": "Done",
+  "undo": "Undo",
+  "delete": "Delete",
+  "edit": "Edit",
+  "skip": "Skip",
+  "next": "Next",
+  "back": "Back",
+  "close": "Close",
+  "retry": "Try again",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "yesterday": "Yesterday",
+  "noneValue": "None",
+  "accountTooltip": "Your account",
+  "settingsTooltip": "Settings",
+  "assistantTooltip": "Assistant",
+  "moreModules": "More",
+  "syncGuest": "Guest on this phone",
+  "accountGuestTitle": "You're using Selfwright as a guest",
+  "accountGuestBody": "Your planner is stored in an encrypted database on this phone and works offline.",
+  "accountSyncLater": "Accounts and encrypted sync come in a later version. Until then, keep a backup.",
+  "accountBackupNow": "Back up now",
+  "accountOpenSettings": "Open settings",
+  "startupFailedTitle": "Your planner could not be opened",
+  "startupFailedBody": "Your data has not been changed. Restart the app to try again. If the problem continues, keep the app installed so your data stays safe.",
+  "welcomeTitle1": "Never forget what matters",
+  "welcomeBody1": "Reminders that fire on time, even offline, and one calm view of your day.",
+  "welcomeTitle2": "Routine and to-dos at a glance",
+  "welcomeBody2": "The fixed rhythm of your week and the things to get done always look different.",
+  "welcomeTitle3": "Private by design",
+  "welcomeBody3": "Everything stays on this phone in an encrypted database. No account needed.",
+  "welcomeContinueGuest": "Continue as guest",
+  "welcomeAccountsLater": "Accounts and sync arrive in a later version.",
+  "chooseModulesTitle": "Choose your modules",
+  "chooseModulesBody": "Turn on only what you want. You can change this any time in Settings.",
+  "moduleAlwaysOn": "Always on",
+  "modulePlanner": "Planner",
+  "moduleGoals": "Goals",
+  "modulePlannerDescription": "Routines, plans and to-dos, with reminders.",
+  "moduleGoalsDescription": "Targets for what you check off, with progress you can see.",
+  "routineSetupTitle": "Set up your routine",
+  "routineSetupBody": "Add the fixed rhythm of your week first, so your schedule has a skeleton from day one.",
+  "routineSleep": "Sleep",
+  "routineWork": "Work",
+  "routineGym": "Gym",
+  "routineLunch": "Lunch",
+  "routineDaysEveryDay": "Every day",
+  "routineDaysWeekdays": "Weekdays",
+  "routineDaysMonWedFri": "Mon, Wed, Fri",
+  "routineTimeRange": "{start} to {end}",
+  "@routineTimeRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "routineSetupFinish": "Start planning",
+  "routineSetupSkip": "Skip for now",
+  "routineSetupCount": "{count, plural, =0{Nothing selected} one{1 routine} other{{count} routines}}",
+  "@routineSetupCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rangeWeek": "Week",
+  "rangeMonth": "Month",
+  "panelTimeline": "Timeline",
+  "panelTodo": "To-do",
+  "todayButton": "Today",
+  "previousPeriod": "Previous",
+  "nextPeriod": "Next",
+  "routinesChip": "Routines",
+  "todoScopeDay": "Day",
+  "todoScopeMonth": "Month",
+  "newPlan": "New plan",
+  "keepOnePanel": "Keep at least one panel open.",
+  "sectionOverdue": "Overdue",
+  "sectionToday": "Today",
+  "sectionAnytime": "Anytime",
+  "sectionDone": "Done",
+  "sectionMissed": "Missed",
+  "sectionTodo": "To-do",
+  "quickAddHintToday": "Add an anytime to-do",
+  "quickAddHintDay": "Add a to-do for {date}",
+  "@quickAddHintDay": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "missedCount": "{count, plural, one{missed once} other{missed {count} times}}",
+  "@missedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "emptyTodoToday": "Nothing to do. Enjoy the calm.",
+  "emptyTodoDay": "Nothing planned for this day.",
+  "showCompleted": "Show completed",
+  "monthTodoEmpty": "No to-dos for the rest of this month.",
+  "monthTodoPast": "This month has passed.",
+  "anytimeLabel": "anytime",
+  "overdueLabel": "overdue",
+  "dueToday": "today",
+  "actionTomorrow": "Tomorrow",
+  "actionPickDate": "Pick a date",
+  "actionSkip": "Skip this one",
+  "actionDelete": "Delete",
+  "actionCheck": "Check off",
+  "actionUncheck": "Mark not done",
+  "actionEdit": "Edit",
+  "actionMoveTomorrow": "Move to tomorrow",
+  "actionMoveDate": "Move to another day",
+  "timelineHint": "Tap an empty slot to plan something.",
+  "untilTime": "until {time}",
+  "@untilTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "fromPreviousDay": "since yesterday",
+  "kindRoutine": "Routine",
+  "kindPlan": "Plan",
+  "notCheckable": "Not checked off",
+  "doneOn": "Done {date}",
+  "@doneOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "skippedOn": "Skipped {date}",
+  "@skippedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "streakCurrent": "{count, plural, =0{No streak yet} one{1 in a row} other{{count} in a row}}",
+  "@streakCurrent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "streakBest": "Best {count}",
+  "@streakBest": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fromModule": "From {module}",
+  "@fromModule": {
+    "placeholders": {
+      "module": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeEditTitle": "Change which events?",
+  "scopeDeleteTitle": "Delete which events?",
+  "scopeThis": "This event",
+  "scopeFollowing": "This and following",
+  "scopeAll": "All events",
+  "deletedSnack": "Deleted. It stays in Trash for 30 days.",
+  "movedSnack": "Moved to {date}",
+  "@movedSnack": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "checkedSnack": "Checked off",
+  "skippedSnack": "Skipped",
+  "savedSnack": "Saved",
+  "kindChangedSnack": "Without a time and a repeat, this is now a Plan.",
+  "qTitle": "What should we call it?",
+  "qTitleHint": "Name",
+  "qDetails": "Any details?",
+  "qDetailsHint": "Notes, links, anything that helps",
+  "qWhen": "When does it need to happen?",
+  "whenOnDay": "On a specific day",
+  "whenAsap": "As soon as I can",
+  "qWhichDay": "Which day?",
+  "chipThisWeekend": "This weekend",
+  "chipNextWeek": "Next week",
+  "chipPickDate": "Pick a date",
+  "qTime": "At what time?",
+  "timeAnyTime": "Any time that day",
+  "timePick": "Pick a time",
+  "qDuration": "How long?",
+  "durationCustom": "Custom",
+  "qRepeat": "Does it repeat?",
+  "repeatOnce": "Just once",
+  "repeatEveryDay": "Every day",
+  "repeatWeekdays": "Weekdays",
+  "repeatWeeklyOn": "Every week on {weekday}",
+  "@repeatWeeklyOn": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "repeatMonthlyOnDay": "Every month on day {day}",
+  "@repeatMonthlyOnDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "repeatCustom": "Custom",
+  "qRoutineOrMust": "Is this a routine activity, or something you must accomplish?",
+  "answerRoutine": "A routine activity",
+  "answerRoutineHint": "Part of the rhythm. Not checked off.",
+  "answerMust": "Something I must accomplish",
+  "answerMustHint": "Checked off each time.",
+  "qAttendOrDone": "Is this something you attend, or something you must get done?",
+  "answerAttend": "Something I attend",
+  "answerAttendHint": "Like an appointment. Not checked off.",
+  "answerGetDone": "Something I must get done",
+  "answerGetDoneHint": "Checked off when finished.",
+  "qRemind": "Remind you?",
+  "remindNone": "No reminder",
+  "remindAtTime": "At the time",
+  "remindMinutesBefore": "{minutes, plural, one{1 min before} other{{minutes} min before}}",
+  "@remindMinutesBefore": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "remindHoursBefore": "{hours, plural, one{1 h before} other{{hours} h before}}",
+  "@remindHoursBefore": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "remindMorning": "The morning of",
+  "qImportance": "How important is it?",
+  "importanceNormal": "Normal",
+  "importanceHigh": "High",
+  "skipToForm": "Skip to form",
+  "reviewTitle": "Review",
+  "newPlanTitle": "New plan",
+  "editPlanTitle": "Edit",
+  "stepCounter": "Step {current} of {total}",
+  "@stepCounter": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "fieldTitle": "Name",
+  "fieldDetails": "Details",
+  "fieldDay": "Day",
+  "fieldTime": "Time",
+  "fieldDuration": "Duration",
+  "fieldRepeat": "Repeat",
+  "fieldKind": "Kind",
+  "fieldCheckable": "Checked off",
+  "fieldReminders": "Reminders",
+  "fieldImportance": "Importance",
+  "fieldTimeZone": "Time zone",
+  "fieldTags": "Tags",
+  "tagsHint": "Add a tag and press Enter",
+  "noTime": "Any time",
+  "addReminder": "Add a reminder",
+  "timeModeFloating": "Follows you",
+  "timeModeFloatingHint": "Gym at 7:00 stays at 7:00 local time when you travel.",
+  "timeModeFixed": "Fixed to {zone}",
+  "@timeModeFixed": {
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "timeModeFixedHint": "Stays at the same moment in that time zone, like a call with someone abroad.",
+  "remindersLate": "Reminders may arrive late on this phone.",
+  "reasonRoutine": "It repeats at a set time",
+  "reasonKindByYou": "You chose this",
+  "reasonNoDate": "It has no date",
+  "reasonNoTime": "It has no fixed time",
+  "reasonOnce": "It happens once",
+  "reasonAfterDone": "It repeats after you finish it",
+  "reasonCheckNoTime": "It has no fixed time",
+  "reasonCheckMust": "You must get it done",
+  "reasonCheckAttend": "You attend it",
+  "reasonCheckRoutine": "It's part of your routine",
+  "reasonCheckByYou": "You chose this",
+  "reasonCheckAfterDone": "The next date counts from each check-off",
+  "treatAsPlan": "Treat as a Plan",
+  "treatAsRoutine": "Treat as a Routine",
+  "useSuggestion": "Use the suggestion",
+  "errTitle": "Give it a name.",
+  "errTimeNeedsDate": "A time needs a day.",
+  "errDuration": "The duration must be between 1 minute and 24 hours.",
+  "errRepeatNeedsDate": "A repeat needs a start day.",
+  "errRepeatEnd": "The repeat must end on or after the start day.",
+  "errGap": "Choose a gap between 1 and 366 days.",
+  "errWeekdays": "Pick at least one weekday.",
+  "errZone": "Pick a time zone.",
+  "durationMinutes": "{minutes} min",
+  "@durationMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHours": "{hours} h",
+  "@durationHours": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHoursMinutes": "{hours} h {minutes} min",
+  "@durationHoursMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "repeatTitle": "Repeat",
+  "repeatModeSchedule": "On a schedule",
+  "repeatModeAfterDone": "After I finish it",
+  "repeatEvery": "Every",
+  "unitDays": "{count, plural, one{day} other{days}}",
+  "@unitDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unitWeeks": "{count, plural, one{week} other{weeks}}",
+  "@unitWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unitMonths": "{count, plural, one{month} other{months}}",
+  "@unitMonths": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unitYears": "{count, plural, one{year} other{years}}",
+  "@unitYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repeatOnDays": "On",
+  "repeatOnDay": "On day {day}",
+  "@repeatOnDay": {
+    "placeholders": {
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "repeatOnNth": "On the {ordinal} {weekday}",
+  "@repeatOnNth": {
+    "placeholders": {
+      "ordinal": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "repeatOnLastDay": "On the last day",
+  "ordinalFirst": "first",
+  "ordinalSecond": "second",
+  "ordinalThird": "third",
+  "ordinalFourth": "fourth",
+  "ordinalLast": "last",
+  "endsLabel": "Ends",
+  "endsNever": "Never",
+  "endsOnDate": "On a date",
+  "endsAfterCount": "After a number of times",
+  "endsAfterTimes": "{count, plural, one{After 1 time} other{After {count} times}}",
+  "@endsAfterTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "afterDoneGap": "Repeat this many days after I finish it",
+  "afterDoneWeeks": "Use weeks",
+  "summaryDaily": "{interval, plural, =1{Every day} other{Every {interval} days}}",
+  "@summaryDaily": {
+    "placeholders": {
+      "interval": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryWeekdays": "Every weekday",
+  "summaryWeekly": "{interval, plural, =1{Every week on {days}} other{Every {interval} weeks on {days}}}",
+  "@summaryWeekly": {
+    "placeholders": {
+      "interval": {
+        "type": "int"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryMonthlyDay": "{interval, plural, =1{Every month on day {day}} other{Every {interval} months on day {day}}}",
+  "@summaryMonthlyDay": {
+    "placeholders": {
+      "interval": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryMonthlyNth": "{interval, plural, =1{Every month on the {ordinal} {weekday}} other{Every {interval} months on the {ordinal} {weekday}}}",
+  "@summaryMonthlyNth": {
+    "placeholders": {
+      "interval": {
+        "type": "int"
+      },
+      "ordinal": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryMonthlyLastDay": "{interval, plural, =1{Every month on the last day} other{Every {interval} months on the last day}}",
+  "@summaryMonthlyLastDay": {
+    "placeholders": {
+      "interval": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryYearlyDate": "{interval, plural, =1{Every year on {date}} other{Every {interval} years on {date}}}",
+  "@summaryYearlyDate": {
+    "placeholders": {
+      "interval": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryYearlyNth": "{interval, plural, =1{Every year on the {ordinal} {weekday} of {month}} other{Every {interval} years on the {ordinal} {weekday} of {month}}}",
+  "@summaryYearlyNth": {
+    "placeholders": {
+      "interval": {
+        "type": "int"
+      },
+      "ordinal": {
+        "type": "String"
+      },
+      "weekday": {
+        "type": "String"
+      },
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryUntil": "{rule}, until {date}",
+  "@summaryUntil": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryCount": "{rule}, {count, plural, one{once} other{{count} times}}",
+  "@summaryCount": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "summaryAfterDone": "{days, plural, one{1 day after you finish it} other{{days} days after you finish it}}",
+  "@summaryAfterDone": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsTitle": "Settings",
+  "sectionModules": "Modules",
+  "sectionPlanner": "Planner",
+  "weekStartsOn": "Week starts on",
+  "startWithFullForm": "Start with the full form",
+  "startWithFullFormBody": "Skip the questions and open the form directly.",
+  "defaultReminder": "Default reminder for timed plans",
+  "sectionReminders": "Reminders on this phone",
+  "remindersToggle": "Reminders",
+  "remindersToggleBody": "Applies to this phone only.",
+  "digestToggle": "Daily digest",
+  "digestToggleBody": "One morning notification with today's plans, overdue items and anytime tasks.",
+  "morningTime": "Morning time",
+  "morningTimeBody": "Used by the digest and \"morning of\" reminders.",
+  "exactOn": "Reminders arrive on time",
+  "exactOff": "Reminders may arrive late",
+  "exactFix": "Allow exact timing",
+  "notificationsOff": "Notifications are off for Selfwright",
+  "notificationsFix": "Turn on",
+  "batteryHint": "If reminders still arrive late, exempt Selfwright from battery saving in your phone's settings.",
+  "sectionAppearance": "Appearance",
+  "themeLabel": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "sectionSecurity": "Privacy and security",
+  "appLockToggle": "App lock",
+  "appLockBody": "Ask for your fingerprint, face or device PIN when Selfwright opens.",
+  "appLockUnavailable": "Set up a screen lock on this phone to use App lock.",
+  "sectionData": "Your data",
+  "backupExport": "Back up to a file",
+  "backupExportBody": "A password-protected file for Files, Drive or iCloud.",
+  "backupImport": "Restore from a backup",
+  "backupImportBody": "Adds what's missing. Newer changes on this phone are kept.",
+  "exportJson": "Export as JSON",
+  "exportCsv": "Export plans as CSV",
+  "exportBody": "Readable copies of your data. They are not encrypted.",
+  "trash": "Trash",
+  "sectionAbout": "About",
+  "aboutPrivacy": "Your planner is stored in an encrypted database on this phone. Nothing leaves it unless you export it.",
+  "licenses": "Open-source licences",
+  "versionLabel": "Version {version}",
+  "@versionLabel": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "backupPasswordTitle": "Choose a backup password",
+  "backupPasswordBody": "You'll need it to restore. It can't be recovered if you forget it.",
+  "passwordLabel": "Password",
+  "passwordRepeat": "Repeat the password",
+  "passwordTooShort": "Use at least 12 characters.",
+  "passwordMismatch": "The passwords don't match.",
+  "backupWorking": "Encrypting your backup…",
+  "backupDone": "Backup ready to save.",
+  "restorePasswordTitle": "Enter the backup password",
+  "restoreWorking": "Decrypting the backup…",
+  "restoreDone": "{count, plural, =0{Nothing new in this backup.} one{Restored 1 record.} other{Restored {count} records.}}",
+  "@restoreDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoreWrongPassword": "Wrong password, or the file is damaged.",
+  "restoreUnsupported": "This file isn't a Selfwright backup.",
+  "exportDone": "Export ready to save.",
+  "backupNudgeTitle": "Your plans live only on this phone",
+  "backupNudgeBody": "Save a backup so a lost phone doesn't mean lost plans.",
+  "backupNudgeAction": "Back up",
+  "backupNudgeLater": "Later",
+  "trashTitle": "Trash",
+  "trashEmpty": "Trash is empty.",
+  "trashBody": "Deleted plans stay here for 30 days.",
+  "trashRestore": "Restore",
+  "trashDeleteForever": "Delete forever",
+  "trashDeletedOn": "Deleted {date}",
+  "@trashDeletedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "trashRestored": "Restored",
+  "lockedTitle": "Selfwright is locked",
+  "unlockButton": "Unlock",
+  "unlockReason": "Unlock your planner",
+  "unlockFailed": "Couldn't unlock. Try again.",
+  "notificationsDeniedSnack": "Notifications are off, so reminders can't appear. You can turn them on in Settings.",
+  "exactExplainTitle": "Allow on-time reminders?",
+  "exactExplainBody": "Android asks for your permission before reminders can fire at the exact minute. Without it, they may arrive a few minutes late.",
+  "exactExplainAllow": "Allow",
+  "exactExplainLater": "Not now",
+  "notifChannelReminders": "Reminders",
+  "notifChannelRemindersBody": "Reminders for your plans and routines",
+  "notifChannelDigest": "Daily digest",
+  "notifChannelDigestBody": "A morning summary of your day",
+  "notifActionDone": "Done",
+  "notifActionSnoozeHour": "1 hour",
+  "notifActionSnoozeMorning": "Tomorrow",
+  "reminderBodyAt": "At {time}",
+  "@reminderBodyAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderBodyIn": "{time}, in {minutes} min",
+  "@reminderBodyIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderBodyInHours": "{time}, in {hours} h",
+  "@reminderBodyInHours": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderBodyInHoursMinutes": "{time}, in {hours} h {minutes} min",
+  "@reminderBodyInHoursMinutes": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderBodyToday": "Today",
+  "reminderBodySnoozed": "Snoozed reminder",
+  "digestTitle": "Your day: {date}",
+  "@digestTitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "digestOverdue": "{title} (overdue)",
+  "@digestOverdue": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "digestAnytime": "{count, plural, one{1 anytime task} other{{count} anytime tasks}}",
+  "@digestAnytime": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "digestMore": "+{count} more",
+  "@digestMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalsTitle": "Goals",
+  "goalsEmptyTitle": "See your progress",
+  "goalsEmptyBody": "Pick something you check off, like a run or a routine, and set a target.",
+  "newGoal": "New goal",
+  "goalFreeLimitTitle": "One active goal is free",
+  "goalFreeLimitBody": "Unlimited and cross-module goals come with Empowered in a later version. Archive your current goal to start another.",
+  "goalOnTrack": "On track",
+  "goalBehind": "Behind",
+  "goalMet": "Met",
+  "goalMissed": "Missed",
+  "goalOver": "Over the limit",
+  "goalWithin": "Within the limit",
+  "goalNotStarted": "Starts {date}",
+  "@goalNotStarted": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "goalEnded": "Ended",
+  "goalLeftToReach": "{count} to go",
+  "@goalLeftToReach": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "goalLeftUnderLimit": "{count} left",
+  "@goalLeftUnderLimit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "goalProgress": "{value} of {target}",
+  "@goalProgress": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "periodToday": "today",
+  "periodThisWeek": "this week",
+  "periodThisMonth": "this month",
+  "periodThisYear": "this year",
+  "periodByDate": "by {date}",
+  "@periodByDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "goalStreak": "{count, plural, =0{No streak yet} one{Met 1 period in a row} other{Met {count} periods in a row}}",
+  "@goalStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalWhatTitle": "What do you want to track?",
+  "goalPickSeries": "Tasks that repeat",
+  "goalPickSeriesHint": "Pick one or more to see how often you show up",
+  "goalSeriesNext": "{count, plural, one{Continue with 1 task} other{Continue with {count} tasks}}",
+  "@goalSeriesNext": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalAimTitle": "Set your aim",
+  "goalAimBody": "Attendance is the share of sessions due so far that you checked off. Skipped sessions don't count against you.",
+  "goalAttendance": "{percent} attendance",
+  "@goalAttendance": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "goalAttendanceAim": "{percent} attendance · aim {aim}",
+  "@goalAttendanceAim": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "aim": {
+        "type": "String"
+      }
+    }
+  },
+  "goalNoneDue": "No sessions due yet · aim {aim}",
+  "@goalNoneDue": {
+    "placeholders": {
+      "aim": {
+        "type": "String"
+      }
+    }
+  },
+  "goalAttendanceNameDefault": "{tasks}: {aim} attendance",
+  "@goalAttendanceNameDefault": {
+    "placeholders": {
+      "tasks": {
+        "type": "String"
+      },
+      "aim": {
+        "type": "String"
+      }
+    }
+  },
+  "goalShowPeriod": "Show on the card",
+  "goalTabWeek": "Week",
+  "goalTabMonth": "Month",
+  "goalTabYear": "Year",
+  "goalTasks": "Tasks",
+  "goalPickTag": "Everything with a tag",
+  "goalPickAll": "Everything you check off",
+  "goalNoRepeating": "Add something that repeats first, like a run three times a week.",
+  "goalNoTags": "No tags yet. Add tags to plans on the review card.",
+  "goalHowOftenTitle": "Set the target",
+  "goalAtLeast": "At least",
+  "goalAtMost": "At most",
+  "goalTimes": "{count, plural, one{1 time} other{{count} times}}",
+  "@goalTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goalPeriodDay": "a day",
+  "goalPeriodWeek": "a week",
+  "goalPeriodMonth": "a month",
+  "goalPeriodYear": "a year",
+  "goalPeriodUntil": "by a date",
+  "goalNameTitle": "Name your goal",
+  "goalNameDefault": "{title}: {count} times {period}",
+  "@goalNameDefault": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      },
+      "period": {
+        "type": "String"
+      }
+    }
+  },
+  "goalEverything": "Everything",
+  "goalTagLabel": "#{tag}",
+  "@goalTagLabel": {
+    "placeholders": {
+      "tag": {
+        "type": "String"
+      }
+    }
+  },
+  "goalCheckinsOn": "Check-ins are now on for {title}.",
+  "@goalCheckinsOn": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "goalArchive": "Archive",
+  "goalDelete": "Delete goal",
+  "goalHistory": "Recent periods",
+  "goalSave": "Save goal",
+  "goalArchived": "Goal archived",
+  "goalMeasureCompletions": "Check-offs",
+  "goalsSeeAll": "Goals",
+  "remindHoursMinutesBefore": "{hours} h {minutes} min before",
+  "@remindHoursMinutesBefore": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "remindDaysBefore": "{days, plural, one{1 day before} other{{days} days before}}",
+  "@remindDaysBefore": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "remindOnDayAt": "On the day at {time}",
+  "@remindOnDayAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "remindDayBeforeAt": "The day before at {time}",
+  "@remindDayBeforeAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "remindDaysBeforeAt": "{days} days before at {time}",
+  "@remindDaysBeforeAt": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderCustom": "Custom",
+  "customReminderTitle": "Custom reminder",
+  "customBeforeStart": "Before it starts",
+  "customAtTime": "At a time",
+  "customHowLongBefore": "How long before?",
+  "customWhichDay": "Which day?",
+  "customAtWhatTime": "At what time?",
+  "customOnTheDay": "On the day",
+  "customDayBefore": "The day before",
+  "customDaysBefore": "Days before",
+  "customTooFar": "Choose up to 30 days ahead.",
+  "customAdd": "Add reminder",
+  "unitMinutes": "{count, plural, one{minute} other{minutes}}",
+  "@unitMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "unitHours": "{count, plural, one{hour} other{hours}}",
+  "@unitHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reminderBodyDayAt": "{day} at {time}",
+  "@reminderBodyDayAt": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "panelLayout": "Panel layout",
+  "panelLayoutBody": "Automatic places the panels side by side on tablets and in landscape.",
+  "panelLayoutAutomatic": "Automatic",
+  "panelLayoutStacked": "Stacked",
+  "panelLayoutSideBySide": "Side by side",
+  "quickAddHintShort": "Add a to-do"
+}

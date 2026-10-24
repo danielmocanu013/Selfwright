@@ -1,0 +1,39 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Selfwright (emulator)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "deviceId": "emulator-5554",
+      "preLaunchTask": "Start the emulator"
+    },
+    {
+      "name": "Selfwright (emulator, profile)",
+      "type": "dart",
+      "request": "launch",
+      "program": "lib/main.dart",
+      "deviceId": "emulator-5554",
+      "flutterMode": "profile",
+      "preLaunchTask": "Start the emulator"
+    },
+    {
+      "name": "Smoke test (emulator)",
+      "type": "dart",
+      "request": "launch",
+      "program": "integration_test/app_smoke_test.dart",
+      "deviceId": "emulator-5554",
+      "preLaunchTask": "Start the emulator"
+    },
+    {
+      "name": "Selfwright runner (Python menu)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/scripts/run.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}
