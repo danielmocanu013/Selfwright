@@ -257,6 +257,40 @@ void main() {
       expect(s.events, hasLength(2));
       expect(s.between(d(2026, 10, 12), d(2026, 10, 31)), hasLength(10));
     });
+
+    test('this and following also removes later parts of the series', () async {
+      var s = await snapshot();
+      // 08:00 until the 14th, 18:00 from the 15th, 07:00 from the 18th.
+      for (final (day, time) in [
+        (d(2026, 10, 15), hm(18)),
+        (d(2026, 10, 18), hm(7)),
+      ]) {
+        final o = s.on(day).single;
+        await repo.editOccurrence(
+          o,
+          o.event.fields.copyWith(date: day, startMinute: time),
+          EditScope.thisAndFollowing,
+        );
+        s = await snapshot();
+      }
+      expect(s.events, hasLength(3));
+      final undo = await repo.deleteOccurrence(
+        s.on(d(2026, 10, 16)).single,
+        EditScope.thisAndFollowing,
+      );
+      s = await snapshot();
+      expect(s.between(d(2026, 10, 12), d(2026, 10, 31)).map((o) => o.date), [
+        d(2026, 10, 12),
+        d(2026, 10, 13),
+        d(2026, 10, 14),
+        d(2026, 10, 15),
+      ]);
+      // The part that had already ended is not stretched to the new end.
+      expect(s.on(d(2026, 10, 15)).single.startMinute, hm(18));
+      await undo();
+      s = await snapshot();
+      expect(s.between(d(2026, 10, 12), d(2026, 10, 31)), hasLength(10));
+    });
   });
 
   test('trash restores and forgets', () async {

@@ -346,23 +346,7 @@ class PlannerRepository {
         final journal = _Journal(db);
         final event = occurrence.event;
         final instance = occurrence.instanceDate;
-        if (event.repeatsOnCalendar && scope == EditScope.allEvents) {
-          // Every part of the series, including the earlier ones that
-          // "This and following" split off.
-          final parts =
-              await (db.select(db.events)..where(
-                    (t) =>
-                        t.seriesId.equals(event.seriesId) &
-                        t.deleted.equals(false),
-                  ))
-                  .get();
-          for (final part in parts) {
-            await journal.capture(Entities.events, part.id);
-            await db.tombstone(Entities.events, part.id);
-          }
-        } else if (!event.repeatsOnCalendar ||
-            instance == null ||
-            (scope == EditScope.thisAndFollowing && instance <= event.date!)) {
+        if (!event.repeatsOnCalendar || instance == null) {
           await journal.capture(Entities.events, event.id);
           await db.tombstone(Entities.events, event.id);
         } else if (scope == EditScope.thisEvent) {
@@ -374,14 +358,35 @@ class PlannerRepository {
             const OccurrenceOverride(),
           );
         } else {
-          await journal.capture(Entities.events, event.id);
-          await _write(
-            PlannerEvent(
-              event.fields.copyWith(
-                repeat: event.fields.repeat!.endingBefore(instance),
-              ),
-            ),
-          );
+          // "All events" removes every part of the series, and "This and
+          // following" every part from this occurrence on, including the
+          // parts that "This and following" edits split off.
+          final rows =
+              await (db.select(db.events)..where(
+                    (t) =>
+                        t.seriesId.equals(event.seriesId) &
+                        t.deleted.equals(false),
+                  ))
+                  .get();
+          for (final part in rows.map(eventFromRow)) {
+            final start = part.date;
+            if (scope == EditScope.allEvents ||
+                (start != null && start >= instance)) {
+              await journal.capture(Entities.events, part.id);
+              await db.tombstone(Entities.events, part.id);
+            } else if (start != null && part.repeatsOnCalendar) {
+              final rule = part.fields.repeat!;
+              final last = rule.lastDate(start);
+              // A part that already ended earlier keeps its own end.
+              if (last != null && last < instance) continue;
+              await journal.capture(Entities.events, part.id);
+              await _write(
+                PlannerEvent(
+                  part.fields.copyWith(repeat: rule.endingBefore(instance)),
+                ),
+              );
+            }
+          }
         }
         return journal.undo;
       });
