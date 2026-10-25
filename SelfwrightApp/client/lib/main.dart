@@ -14,6 +14,7 @@ import 'core/device/device_settings.dart';
 import 'core/notifications/gateway.dart';
 import 'core/storage/secret_store.dart';
 import 'core/time/time_zones.dart';
+import 'modules/planner/data/planner_repository.dart';
 
 /// Tombstones outlive the 30-day Trash by far, so a phone that was offline
 /// for months cannot bring deleted records back.
@@ -39,7 +40,11 @@ Future<void> main() async {
     // Opening is lazy; this read proves the key and cipher work before any
     // screen relies on them.
     await db.customSelect('SELECT count(*) FROM sqlite_master').get();
-    unawaited(db.purgeTombstones(DateTime.now().subtract(tombstoneRetention)));
+    unawaited(
+      PlannerRepository(db).forgetExpiredTrash().then(
+        (_) => db.purgeTombstones(DateTime.now().subtract(tombstoneRetention)),
+      ),
+    );
     await TimeZones.initialize();
 
     runApp(

@@ -346,8 +346,21 @@ class PlannerRepository {
         final journal = _Journal(db);
         final event = occurrence.event;
         final instance = occurrence.instanceDate;
-        if (!event.repeatsOnCalendar ||
-            scope == EditScope.allEvents ||
+        if (event.repeatsOnCalendar && scope == EditScope.allEvents) {
+          // Every part of the series, including the earlier ones that
+          // "This and following" split off.
+          final parts =
+              await (db.select(db.events)..where(
+                    (t) =>
+                        t.seriesId.equals(event.seriesId) &
+                        t.deleted.equals(false),
+                  ))
+                  .get();
+          for (final part in parts) {
+            await journal.capture(Entities.events, part.id);
+            await db.tombstone(Entities.events, part.id);
+          }
+        } else if (!event.repeatsOnCalendar ||
             instance == null ||
             (scope == EditScope.thisAndFollowing && instance <= event.date!)) {
           await journal.capture(Entities.events, event.id);
@@ -543,21 +556,66 @@ class PlannerRepository {
     });
   });
 
-  /// Removes an event from Trash for good. A content-free tombstone stays
+  /// Removes an event from Trash for good. Content-free tombstones stay
   /// behind for sync, dated past the Trash window.
   Future<void> deleteForever(String eventId) => db.transaction(() async {
     final row = await db.rowJson(Entities.events, eventId);
     if (row == null) return;
     final past = _now().toUtc().subtract(const Duration(days: trashDays + 1));
+    await _forget(row, past);
+  });
+
+  /// Forgets events that have been in Trash for more than [trashDays]
+  /// days, as [deleteForever] does.
+  Future<void> forgetExpiredTrash() => db.transaction(() async {
+    final cutoff = _now().subtract(const Duration(days: trashDays));
+    final rows = await (db.select(
+      db.events,
+    )..where((t) => t.deleted.equals(true) & t.title.equals('').not())).get();
+    for (final r in rows) {
+      final deletedAt = r.deletedAt;
+      if (deletedAt != null && deletedAt.isBefore(cutoff)) {
+        await _forget(r.toJson(), deletedAt);
+      }
+    }
+  });
+
+  /// Blanks a deleted event and deletes what was recorded for its
+  /// occurrences. Single-day changes can carry their own title and notes,
+  /// so their overrides are blanked too.
+  Future<void> _forget(Map<String, dynamic> event, DateTime deletedAt) async {
+    final eventId = event['id'] as String;
+    final at = deletedAt.millisecondsSinceEpoch;
     await db.putRowJson(Entities.events, {
-      ...row,
+      ...event,
       'title': '',
       'description': '',
       'tags': '[]',
       'deleted': true,
-      'deletedAt': past.millisecondsSinceEpoch,
+      'deletedAt': at,
     });
-  });
+    final exceptions = await (db.select(
+      db.eventExceptions,
+    )..where((t) => t.eventId.equals(eventId))).get();
+    for (final r in exceptions) {
+      await db.putRowJson(Entities.exceptions, {
+        ...r.toJson(),
+        'overrides': '{}',
+        'deleted': true,
+        'deletedAt': at,
+      });
+    }
+    final completions = await (db.select(
+      db.eventCompletions,
+    )..where((t) => t.eventId.equals(eventId) & t.deleted.equals(false))).get();
+    for (final r in completions) {
+      await db.putRowJson(Entities.completions, {
+        ...r.toJson(),
+        'deleted': true,
+        'deletedAt': at,
+      });
+    }
+  }
 }
 
 /// Builds exception rows; kept apart so the JSON encoding lives in one place.

@@ -36,7 +36,6 @@ class AppDatabase extends _$AppDatabase {
     : _now = now ?? DateTime.now;
 
   final DateTime Function() _now;
-  Hlc? _clock;
 
   @override
   int get schemaVersion => 1;
@@ -69,9 +68,10 @@ class AppDatabase extends _$AppDatabase {
     Entities.settings: profileSettings,
   };
 
+  /// The clock as stored in the file. It is read again for every write:
+  /// another connection to the same file, such as the reminder action
+  /// handler, may have moved it on since this one last wrote.
   Future<Hlc> _loadClock() async {
-    final cached = _clock;
-    if (cached != null) return cached;
     final rows = await (select(
       meta,
     )..where((m) => m.key.isIn(const ['hlc', 'node']))).get();
@@ -84,14 +84,9 @@ class AppDatabase extends _$AppDatabase {
       ).insertOnConflictUpdate(MetaCompanion.insert(key: 'node', value: node));
     }
     final saved = values['hlc'];
-    final clock = saved == null
-        ? Hlc.zero(node)
-        : (() {
-            final parsed = Hlc.parse(saved);
-            return Hlc(parsed.millis, parsed.counter, node!);
-          })();
-    _clock = clock;
-    return clock;
+    if (saved == null) return Hlc.zero(node);
+    final parsed = Hlc.parse(saved);
+    return Hlc(parsed.millis, parsed.counter, node);
   }
 
   static String _randomNode() {
@@ -104,7 +99,6 @@ class AppDatabase extends _$AppDatabase {
   /// record for sync. Call it inside the same transaction as the write.
   Future<String> stamp(String entity, String id) async {
     final next = (await _loadClock()).tick(_now().millisecondsSinceEpoch);
-    _clock = next;
     final encoded = next.encode();
     await into(
       meta,
@@ -187,7 +181,6 @@ class AppDatabase extends _$AppDatabase {
           );
           changed++;
         }
-        _clock = clock;
         await writeMeta('hlc', clock.encode());
         return changed;
       });
@@ -262,6 +255,22 @@ class AppDatabase extends _$AppDatabase {
   /// Removes tombstones deleted before [cutoff]. Sync keeps them for a year
   /// so a phone that was offline cannot bring deleted records back.
   Future<void> purgeTombstones(DateTime cutoff) => transaction(() async {
+    // Check-offs and single-day changes go with their event, deleted
+    // themselves or not, so none is left behind without it.
+    const purgedEvents =
+        'SELECT id FROM events WHERE deleted = 1 AND deleted_at < ?';
+    for (final entity in const [Entities.exceptions, Entities.completions]) {
+      final table = syncedTables[entity]!.actualTableName;
+      await customStatement(
+        'DELETE FROM outbox WHERE entity = ? AND record_id IN '
+        '(SELECT id FROM $table WHERE event_id IN ($purgedEvents))',
+        [entity, cutoff.toUtc().toIso8601String()],
+      );
+      await customStatement(
+        'DELETE FROM $table WHERE event_id IN ($purgedEvents)',
+        [cutoff.toUtc().toIso8601String()],
+      );
+    }
     for (final entry in syncedTables.entries) {
       final table = entry.value.actualTableName;
       await customStatement(

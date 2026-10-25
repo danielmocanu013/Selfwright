@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +60,38 @@ void main() {
       final outbox = await db.select(db.outbox).get();
       expect(outbox.single.clock, second);
       expect(created.fields.sortOrder, isNotNull);
+    },
+  );
+
+  test(
+    'writes from another connection to the file move the clock on',
+    () async {
+      // The reminder action handler opens the same file from a background
+      // isolate while the app keeps its own connection open.
+      final dir = await Directory.systemTemp.createTemp('selfwright');
+      final file = File('${dir.path}/profile.db');
+      final app = AppDatabase(NativeDatabase(file), now: () => now);
+      final handler = AppDatabase(NativeDatabase(file), now: () => now);
+      addTearDown(() async {
+        await app.close();
+        await handler.close();
+        await dir.delete(recursive: true);
+      });
+      final appRepo = PlannerRepository(app, now: () => now);
+      final event = await appRepo.create(fields('Read'));
+      // Done from the notification, then an edit in the app, all within one
+      // millisecond, so only the counter keeps the stamps apart.
+      await PlannerRepository(handler, now: () => now).setStatusFor(
+        eventId: event.id,
+        seriesId: event.seriesId,
+        instance: null,
+        status: CompletionStatus.done,
+      );
+      await appRepo.save(event.update((f) => f.copyWith(title: 'Read more')));
+      final checked =
+          (await app.select(app.eventCompletions).getSingle()).updatedAt;
+      final edited = (await app.select(app.events).getSingle()).updatedAt;
+      expect(edited.compareTo(checked), greaterThan(0));
     },
   );
 
@@ -200,6 +234,29 @@ void main() {
       await undo();
       expect((await snapshot()).events, hasLength(1));
     });
+
+    test('all events deletes every part of a split series', () async {
+      var s = await snapshot();
+      final thu = s.on(d(2026, 10, 15)).single;
+      await repo.editOccurrence(
+        thu,
+        thu.event.fields.copyWith(date: d(2026, 10, 15), startMinute: hm(18)),
+        EditScope.thisAndFollowing,
+      );
+      s = await snapshot();
+      expect(s.events, hasLength(2));
+      final undo = await repo.deleteOccurrence(
+        s.on(d(2026, 10, 18)).single,
+        EditScope.allEvents,
+      );
+      s = await snapshot();
+      expect(s.events, isEmpty);
+      expect(s.between(d(2026, 10, 12), d(2026, 10, 31)), isEmpty);
+      await undo();
+      s = await snapshot();
+      expect(s.events, hasLength(2));
+      expect(s.between(d(2026, 10, 12), d(2026, 10, 31)), hasLength(10));
+    });
   });
 
   test('trash restores and forgets', () async {
@@ -219,6 +276,64 @@ void main() {
     final forgotten = await db.rowJson(Entities.events, b.id);
     expect(forgotten!['title'], '');
     expect(forgotten['deleted'], isTrue);
+  });
+
+  test(
+    'deleting forever also forgets check-offs and single-day changes',
+    () async {
+      final event = await repo.create(
+        fields('Dentist', date: d(2026, 10, 12), repeat: RepeatRule.daily()),
+      );
+      var s = await snapshot();
+      final tuesday = s.on(d(2026, 10, 13)).single;
+      await repo.editOccurrence(
+        tuesday,
+        tuesday.event.fields.copyWith(
+          date: d(2026, 10, 13),
+          title: 'Dentist: bring the X-rays',
+        ),
+        EditScope.thisEvent,
+      );
+      await repo.setStatus(s.on(d(2026, 10, 12)).single, CompletionStatus.done);
+      await repo.deleteOccurrence(tuesday, EditScope.allEvents);
+      await repo.deleteForever(event.id);
+
+      final exception = await db.select(db.eventExceptions).getSingle();
+      expect(exception.deleted, isTrue);
+      expect(exception.overrides, '{}');
+      expect(
+        (await db.select(db.eventCompletions).getSingle()).deleted,
+        isTrue,
+      );
+      // Nothing of it is left once its tombstones are old enough to purge.
+      await db.purgeTombstones(now);
+      expect(await db.select(db.events).get(), isEmpty);
+      expect(await db.select(db.eventExceptions).get(), isEmpty);
+      expect(await db.select(db.eventCompletions).get(), isEmpty);
+      expect(await db.select(db.outbox).get(), isEmpty);
+    },
+  );
+
+  test('trash forgets what has been there for 30 days', () async {
+    final old = await repo.create(fields('Old plan', date: d(2026, 10, 18)));
+    var s = await snapshot();
+    await repo.setStatus(s.on(d(2026, 10, 18)).single, CompletionStatus.done);
+    await repo.deleteOccurrence(
+      s.on(d(2026, 10, 18)).single,
+      EditScope.allEvents,
+    );
+    now = now.add(const Duration(days: 20));
+    final recent = await repo.create(fields('Recent plan'));
+    s = await snapshot();
+    await repo.deleteOccurrence(s.anytime().single, EditScope.allEvents);
+    now = now.add(const Duration(days: 11));
+
+    await repo.forgetExpiredTrash();
+    expect((await db.rowJson(Entities.events, old.id))!['title'], '');
+    expect((await db.select(db.eventCompletions).getSingle()).deleted, isTrue);
+    final trash = await repo.watchTrash().first;
+    expect(trash.single.$1.id, recent.id);
+    expect(trash.single.$1.title, 'Recent plan');
   });
 
   test('reorder writes one key between neighbours', () async {
