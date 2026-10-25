@@ -1,9 +1,10 @@
 # Selfwright (clientv2)
 
-A local-first planner for Android and iOS, built from the revised design spec
-of 18 October 2026. This client implements the MVP: **Phases 0 to 2** of the
-roadmap, plus the refinements agreed after the spec review. It runs fully
-offline as a guest, on an encrypted on-device database.
+A local-first planner for Android and iOS, built from the
+[design spec](../../Selfwright-Design-Spec.pdf), which was revised on
+24 October 2026 to match this build. This client implements the MVP:
+**Phases 0 to 2** of the roadmap. It runs fully offline as a guest, on an
+encrypted on-device database.
 
 Accounts, sync, Budget, Meals, payments and the assistant are later phases and
 are not built yet. See [What comes next](#what-comes-next).
