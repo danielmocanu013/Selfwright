@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notifications look up their icon by name from Dart, which the release
+     resource shrinker can't see. Without this, release builds drop the icon
+     and no notification can be shown. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_notification" />
