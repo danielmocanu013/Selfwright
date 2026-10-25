@@ -258,6 +258,49 @@ void main() {
       expect(s.between(d(2026, 10, 12), d(2026, 10, 31)), hasLength(10));
     });
 
+    test('all events edits carry what changed to every part', () async {
+      var s = await snapshot();
+      final thu = s.on(d(2026, 10, 15)).single;
+      await repo.editOccurrence(
+        thu,
+        thu.event.fields.copyWith(date: d(2026, 10, 15), startMinute: hm(18)),
+        EditScope.thisAndFollowing,
+      );
+      s = await snapshot();
+
+      // A new name from the 18:00 part reaches the 08:00 part, and each
+      // part keeps its own time, which the edit did not change.
+      var sat = s.on(d(2026, 10, 17)).single;
+      final undo = await repo.editOccurrence(
+        sat,
+        fieldsForOccurrence(sat).copyWith(title: 'Gym+'),
+        EditScope.allEvents,
+      );
+      s = await snapshot();
+      var all = s.between(d(2026, 10, 12), d(2026, 10, 31));
+      expect(all, hasLength(10));
+      expect(all.map((o) => o.title).toSet(), {'Gym+'});
+      expect(s.on(d(2026, 10, 12)).single.startMinute, hm(8));
+      expect(s.on(d(2026, 10, 17)).single.startMinute, hm(18));
+      await undo();
+      s = await snapshot();
+      all = s.between(d(2026, 10, 12), d(2026, 10, 31));
+      expect(all.map((o) => o.title).toSet(), {'Gym'});
+
+      // A new time goes to every part, which keep their own days.
+      sat = s.on(d(2026, 10, 17)).single;
+      await repo.editOccurrence(
+        sat,
+        fieldsForOccurrence(sat).copyWith(startMinute: hm(19)),
+        EditScope.allEvents,
+      );
+      s = await snapshot();
+      all = s.between(d(2026, 10, 12), d(2026, 10, 31));
+      expect(all, hasLength(10));
+      expect(all.map((o) => o.startMinute).toSet(), {hm(19)});
+      expect(s.events, hasLength(2));
+    });
+
     test('this and following also removes later parts of the series', () async {
       var s = await snapshot();
       // 08:00 until the 14th, 18:00 from the 15th, 07:00 from the 18th.

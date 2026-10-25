@@ -1,7 +1,6 @@
 import '../../../../core/ids.dart';
 import '../../../../core/time/local_date.dart';
 import '../../domain/event.dart';
-import '../../domain/occurrence.dart';
 
 /// A blank event, prefilled with the day (and time) it was started from.
 EventFields newDraft({
@@ -95,19 +94,6 @@ EventFields tidy(EventFields f) {
   }
   return next;
 }
-
-/// The fields as one occurrence shows them, for editing that occurrence.
-EventFields fieldsForOccurrence(Occurrence o) => o.event.fields.copyWith(
-  date: o.date,
-  startMinute: o.startMinute,
-  durationMin: o.startMinute == null
-      ? o.event.fields.durationMin
-      : o.durationMin,
-  title: o.title,
-  description: o.description,
-  importance: o.importance,
-  reminders: o.reminders,
-);
 
 /// The coming Saturday, or today at the weekend.
 LocalDate thisWeekend(LocalDate today) {

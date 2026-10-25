@@ -203,3 +203,16 @@ class Occurrence {
   @override
   String toString() => 'Occurrence($title, $date, ${startMinute ?? '-'})';
 }
+
+/// The fields as one occurrence shows them, for editing that occurrence.
+EventFields fieldsForOccurrence(Occurrence o) => o.event.fields.copyWith(
+  date: o.date,
+  startMinute: o.startMinute,
+  durationMin: o.startMinute == null
+      ? o.event.fields.durationMin
+      : o.durationMin,
+  title: o.title,
+  description: o.description,
+  importance: o.importance,
+  reminders: o.reminders,
+);

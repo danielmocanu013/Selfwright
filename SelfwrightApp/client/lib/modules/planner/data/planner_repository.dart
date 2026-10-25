@@ -132,6 +132,9 @@ class PlannerRepository {
     if (!event.repeatsOnCalendar || scope == EditScope.allEvents) {
       await journal.capture(Entities.events, event.id);
       await _write(PlannerEvent(_seriesEdit(occurrence, edited)));
+      if (event.repeatsOnCalendar) {
+        await _editOtherParts(journal, occurrence, edited);
+      }
     } else if (scope == EditScope.thisEvent) {
       await _writeOverride(journal, occurrence, edited);
     } else {
@@ -167,6 +170,71 @@ class PlannerRepository {
     return result;
   }
 
+  /// "All events" for a series that "This and following" split: the other
+  /// parts get what the edit changed. Each keeps its own day and repeat,
+  /// which set the dates it covers.
+  Future<void> _editOtherParts(
+    _Journal journal,
+    Occurrence occurrence,
+    EventFields edited,
+  ) async {
+    final event = occurrence.event;
+    final shown = fieldsForOccurrence(occurrence);
+    final rows =
+        await (db.select(db.events)..where(
+              (t) =>
+                  t.seriesId.equals(event.seriesId) &
+                  t.deleted.equals(false) &
+                  t.id.equals(event.id).not(),
+            ))
+            .get();
+    for (final part in rows.map(eventFromRow)) {
+      final next = _withChanges(shown, edited, part.fields);
+      if (next == part.fields) continue;
+      await journal.capture(Entities.events, part.id);
+      await _write(PlannerEvent(next));
+    }
+  }
+
+  /// [part] with what changed from [before] to [after], apart from the day
+  /// and the repeat.
+  static EventFields _withChanges(
+    EventFields before,
+    EventFields after,
+    EventFields part,
+  ) {
+    var f = part;
+    if (after.title != before.title) f = f.copyWith(title: after.title);
+    if (after.description != before.description) {
+      f = f.copyWith(description: after.description);
+    }
+    if (after.startMinute != before.startMinute) {
+      f = f.copyWith(startMinute: after.startMinute);
+    }
+    if (after.durationMin != before.durationMin) {
+      f = f.copyWith(durationMin: after.durationMin);
+    }
+    if (after.timeMode != before.timeMode ||
+        after.timeZone != before.timeZone) {
+      f = f.copyWith(timeMode: after.timeMode, timeZone: after.timeZone);
+    }
+    if (after.intent != before.intent) f = f.copyWith(intent: after.intent);
+    if (after.userKind != before.userKind) {
+      f = f.copyWith(userKind: after.userKind);
+    }
+    if (after.userCheckable != before.userCheckable) {
+      f = f.copyWith(userCheckable: after.userCheckable);
+    }
+    if (after.importance != before.importance) {
+      f = f.copyWith(importance: after.importance);
+    }
+    if (!_sameItems(after.reminders, before.reminders)) {
+      f = f.copyWith(reminders: after.reminders);
+    }
+    if (!_sameItems(after.tags, before.tags)) f = f.copyWith(tags: after.tags);
+    return f;
+  }
+
   Future<void> _writeOverride(
     _Journal journal,
     Occurrence occurrence,
@@ -192,7 +260,7 @@ class PlannerRepository {
       checkable: deriveCheckable(edited) == occurrence.event.checkable
           ? null
           : deriveCheckable(edited),
-      reminders: _sameReminders(edited.reminders, base.reminders)
+      reminders: _sameItems(edited.reminders, base.reminders)
           ? null
           : edited.reminders,
     );
@@ -208,7 +276,7 @@ class PlannerRepository {
     );
   }
 
-  static bool _sameReminders(List<ReminderOffset> a, List<ReminderOffset> b) =>
+  static bool _sameItems<T>(List<T> a, List<T> b) =>
       a.length == b.length && a.every(b.contains);
 
   Future<void> _putException(
