@@ -117,6 +117,57 @@ void main() {
     expect(find.byKey(Key('block-${event.id}@')), findsOneWidget);
   });
 
+  appTest('repeat-after-done items skip the deciding question', (tester) async {
+    final app = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('add-plan')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('guided-title')),
+      'Water the plants',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('guided-next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('when-day')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Today'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('time-pick')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, '30 min'));
+    await tester.pumpAndSettle();
+
+    // Three days after each time it's done.
+    await tester.tap(find.text('Custom'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('After I finish it'));
+    await tester.pumpAndSettle();
+    final confirm = find.widgetWithText(FilledButton, 'Done');
+    await tester.ensureVisible(confirm);
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+
+    // Always checked off, so there is nothing to decide.
+    expect(find.byKey(const Key('decide-attend')), findsNothing);
+    expect(find.text('Remind you?'), findsOneWidget);
+    await tester.tap(find.text('10 min before'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('importance-high')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await app.settle();
+
+    final event = (await tester.runAsync(app.repo.load))!.events.single;
+    expect(event, isA<Plan>());
+    expect(event.repeatsAfterDone, isTrue);
+    expect(event.fields.repeatAfterDoneDays, 3);
+    expect(event.checkable, isTrue);
+  });
+
   appTest('editing one occurrence of a routine leaves the rest alone', (
     tester,
   ) async {

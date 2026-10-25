@@ -71,7 +71,9 @@ class _GuidedCreationPageState extends ConsumerState<GuidedCreationPage> {
       _Step.time,
       if (fields.startMinute != null) _Step.duration,
       _Step.repeat,
-      if (fields.startMinute != null) _Step.deciding,
+      // Repeat-after-done items are always checked off.
+      if (fields.startMinute != null && !fields.repeatsAfterDone)
+        _Step.deciding,
       _Step.remind,
     ],
     _Step.importance,
