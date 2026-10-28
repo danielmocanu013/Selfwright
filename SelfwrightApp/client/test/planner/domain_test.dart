@@ -468,7 +468,7 @@ void main() {
     final digest = digestFor(snapshot, d(2026, 10, 20));
     expect(digest.timed.map((o) => o.title), ['Submit report']);
     expect(digest.overdue.single.occurrence.title, 'Call the bank');
-    expect(digest.anytimeCount, 1);
+    expect(digest.anytime.map((o) => o.title), ['Haircut']);
     expect(digestFor(PlannerSnapshot.empty, mon).isEmpty, isTrue);
   });
 }

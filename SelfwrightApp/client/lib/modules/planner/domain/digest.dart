@@ -16,7 +16,7 @@ class DayDigest {
     this.timed = const [],
     this.due = const [],
     this.overdue = const [],
-    this.anytimeCount = 0,
+    this.anytime = const [],
   });
 
   final LocalDate day;
@@ -29,10 +29,12 @@ class DayDigest {
 
   /// What will be overdue at the start of that day if nothing changes.
   final List<OverdueEntry> overdue;
-  final int anytimeCount;
+
+  /// The "as soon as I can" items still open, in to-do order.
+  final List<Occurrence> anytime;
 
   bool get isEmpty =>
-      timed.isEmpty && due.isEmpty && overdue.isEmpty && anytimeCount == 0;
+      timed.isEmpty && due.isEmpty && overdue.isEmpty && anytime.isEmpty;
 }
 
 DayDigest digestFor(PlannerSnapshot snapshot, LocalDate day) {
@@ -49,6 +51,7 @@ DayDigest digestFor(PlannerSnapshot snapshot, LocalDate day) {
         if (!o.isTimed) o,
     ]..sort(compareTodo),
     overdue: overdueAt(snapshot, day.atMinute(0)),
-    anytimeCount: snapshot.anytime().where((o) => !o.isResolved).length,
+    anytime: snapshot.anytime().where((o) => !o.isResolved).toList()
+      ..sort(compareTodo),
   );
 }

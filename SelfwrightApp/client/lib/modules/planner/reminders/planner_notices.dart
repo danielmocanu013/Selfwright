@@ -141,20 +141,18 @@ class PlannerNoticeBuilder {
     return notices;
   }
 
-  /// "Dentist 10:00 · Call the bank (overdue) · 2 anytime tasks"
+  /// "Dentist 10:00 · Call the bank (overdue) · Book a haircut"
   String digestBody(DayDigest digest, {int maxItems = 6}) {
     final parts = <String>[
       for (final o in digest.timed)
         '${o.title} ${formats.time(o.startMinute!)}',
       for (final e in digest.overdue) l10n.digestOverdue(e.occurrence.title),
       for (final o in digest.due) o.title,
+      for (final o in digest.anytime) o.title,
     ];
     final shown = parts.take(maxItems).toList();
     if (parts.length > maxItems) {
       shown.add(l10n.digestMore(parts.length - maxItems));
-    }
-    if (digest.anytimeCount > 0) {
-      shown.add(l10n.digestAnytime(digest.anytimeCount));
     }
     return shown.join(' · ');
   }

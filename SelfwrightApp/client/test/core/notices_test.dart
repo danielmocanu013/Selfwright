@@ -89,6 +89,26 @@ void main() {
     expect(builder.digests(PlannerSnapshot.empty, now), isEmpty);
   });
 
+  test('digests name anytime tasks, in to-do order', () {
+    final gym = ev(
+      'Gym',
+      date: d(2026, 10, 18),
+      at: hm(18),
+      repeat: RepeatRule.daily(),
+    );
+    final digests = builder.digests(
+      PlannerSnapshot(
+        events: [
+          gym,
+          ev('Book a haircut', sortOrder: 'a'),
+          ev('Renew ID card', importance: Importance.high, sortOrder: 'b'),
+        ],
+      ),
+      now,
+    );
+    expect(digests.first.body, 'Gym 18:00 · Renew ID card · Book a haircut');
+  });
+
   test('selection reserves digests first and caps the total', () {
     ScheduledNotice notice(String key, int minutes, NoticeKind kind) =>
         ScheduledNotice(

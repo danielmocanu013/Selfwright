@@ -1270,17 +1270,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String digestAnytime(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count anytime tasks',
-      one: '1 anytime task',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String digestMore(int count) {
     return '+$count more';
   }

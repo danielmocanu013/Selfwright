@@ -2115,12 +2115,6 @@ abstract class AppLocalizations {
   /// **'{title} (overdue)'**
   String digestOverdue(String title);
 
-  /// No description provided for @digestAnytime.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, one{1 anytime task} other{{count} anytime tasks}}'**
-  String digestAnytime(int count);
-
   /// No description provided for @digestMore.
   ///
   /// In en, this message translates to:
