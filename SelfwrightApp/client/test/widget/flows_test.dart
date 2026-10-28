@@ -355,6 +355,33 @@ void main() {
     expect(auth.attempts, 2);
   });
 
+  appTest('the Undo message sits above the + button, then goes away', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    await tester.enterText(find.byKey(const Key('quick-add')), 'Old idea');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await app.settle();
+    await tester.tap(find.text('Old idea'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sheet-delete')));
+    await tester.pumpAndSettle();
+
+    final message = find.widgetWithText(
+      SnackBar,
+      'Deleted. It stays in Trash for 30 days.',
+    );
+    expect(message, findsOneWidget);
+    expect(
+      tester.getRect(message).bottom,
+      lessThanOrEqualTo(tester.getRect(find.byKey(const Key('add-plan'))).top),
+    );
+    // Like any message, it times out.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(message, findsNothing);
+  });
+
   appTest('deleted items wait in Trash and can be restored', (tester) async {
     final app = await pumpApp(tester);
     await tester.enterText(find.byKey(const Key('quick-add')), 'Old idea');

@@ -44,6 +44,9 @@ class PlannerModule implements AppModule {
   Widget title(BuildContext context) => const _PlannerTitle();
 
   @override
+  Widget? addButton(BuildContext context) => const AddPlanButton();
+
+  @override
   List<MetricDefinition> metrics() => [
     MetricDefinition(
       moduleId: moduleId,

@@ -39,6 +39,9 @@ class GoalsModule implements AppModule {
   Widget title(BuildContext context) => Text(context.l10n.goalsTitle);
 
   @override
+  Widget? addButton(BuildContext context) => const NewGoalButton();
+
+  @override
   List<MetricDefinition> metrics() => const [];
 
   @override

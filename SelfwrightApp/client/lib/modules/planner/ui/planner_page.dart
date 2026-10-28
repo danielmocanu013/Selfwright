@@ -16,27 +16,33 @@ class PlannerPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l = context.l10n;
-    return Scaffold(
+    return const Scaffold(
       body: Column(
         children: [
-          const _Header(),
-          const DateStrip(),
-          const InlineGoals(moduleId: 'planner'),
-          const BackupNudge(),
-          const Divider(height: 1),
-          const Expanded(child: _Panels()),
+          _Header(),
+          DateStrip(),
+          InlineGoals(moduleId: 'planner'),
+          BackupNudge(),
+          Divider(height: 1),
+          Expanded(child: _Panels()),
         ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        key: const Key('add-plan'),
-        tooltip: l.newPlan,
-        heroTag: 'planner-add',
-        onPressed: () => startCreation(context, containerOf(context)),
-        child: const Icon(Icons.add),
       ),
     );
   }
+}
+
+/// The Planner's "+", hosted by the app shell.
+class AddPlanButton extends StatelessWidget {
+  const AddPlanButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => FloatingActionButton(
+    key: const Key('add-plan'),
+    tooltip: context.l10n.newPlan,
+    heroTag: 'planner-add',
+    onPressed: () => startCreation(context, containerOf(context)),
+    child: const Icon(Icons.add),
+  );
 }
 
 class _Header extends ConsumerWidget {

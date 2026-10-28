@@ -28,6 +28,10 @@ abstract interface class AppModule {
   /// The centre of the app-wide top bar while this module is active.
   Widget title(BuildContext context);
 
+  /// The module's floating "+" while it is active, or null. The shell
+  /// hosts it, so messages at the bottom of the screen float above it.
+  Widget? addButton(BuildContext context);
+
   /// What Goals can measure in this module.
   List<MetricDefinition> metrics();
 

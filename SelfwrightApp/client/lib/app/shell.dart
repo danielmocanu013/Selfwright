@@ -46,6 +46,7 @@ class AppShell extends ConsumerWidget {
         ],
       ),
       body: shell,
+      floatingActionButton: current.addButton(context),
       // With a single module enabled, the bar is hidden.
       bottomNavigationBar: enabled.length < 2
           ? null

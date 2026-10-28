@@ -52,15 +52,23 @@ class GoalsPage extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
               children: [for (final g in goals) GoalCard(goalId: g.id)],
             ),
-      floatingActionButton: FloatingActionButton.extended(
+    );
+  }
+}
+
+/// The Goals tab's "+", hosted by the app shell.
+class NewGoalButton extends ConsumerWidget {
+  const NewGoalButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      FloatingActionButton.extended(
         key: const Key('new-goal'),
         heroTag: 'goals-add',
         onPressed: () => startGoalCreation(context, ref),
         icon: const Icon(Icons.add),
-        label: Text(l.newGoal),
-      ),
-    );
-  }
+        label: Text(context.l10n.newGoal),
+      );
 }
 
 /// Opens the goal editor, or explains the free limit.
@@ -280,10 +288,7 @@ class _GoalDetailState extends ConsumerState<_GoalDetail> {
 
     final maxValue = goal.isAttendance
         ? 1.0
-        : [
-            goal.target,
-            ...bars.map(barValue),
-          ].reduce((a, b) => a > b ? a : b);
+        : [goal.target, ...bars.map(barValue)].reduce((a, b) => a > b ? a : b);
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),

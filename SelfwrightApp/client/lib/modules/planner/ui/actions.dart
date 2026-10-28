@@ -66,11 +66,16 @@ Future<EditScope?> askScope(
 void showUndoSnack(BuildContext context, String message, [UndoAction? undo]) {
   final messenger = ScaffoldMessenger.of(context);
   final l = context.l10n;
+  // Flutter keeps a message with an action until it's dismissed. Only
+  // screen reader users need that; everyone else gets the usual timeout.
+  final accessible = MediaQuery.accessibleNavigationOf(context);
   messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
         content: Text(message),
+        persist: accessible,
+        showCloseIcon: accessible,
         action: undo == null
             ? null
             : SnackBarAction(label: l.undo, onPressed: () => undo()),
