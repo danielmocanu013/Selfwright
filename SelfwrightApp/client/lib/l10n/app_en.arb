@@ -204,6 +204,49 @@
   "qWhen": "When does it need to happen?",
   "whenOnDay": "On a specific day",
   "whenAsap": "As soon as I can",
+  "qDeadline": "Is there a deadline?",
+  "deadlineNone": "No deadline",
+  "deadlineToday": "due today",
+  "deadlineTomorrow": "by tomorrow",
+  "deadlineBy": "by {date}",
+  "@deadlineBy": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "qRemindDeadline": "Remind you every day until then?",
+  "remindDailyAt": "Every day at {time}",
+  "@remindDailyAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderBodyDueToday": "Due today",
+  "reminderBodyDueTomorrow": "Due tomorrow",
+  "reminderBodyDueOn": "Due {date}",
+  "@reminderBodyDueOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "digestDeadline": "{title} ({deadline})",
+  "@digestDeadline": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "deadline": {
+        "type": "String"
+      }
+    }
+  },
+  "fieldDeadline": "Deadline",
   "qWhichDay": "Which day?",
   "chipThisWeekend": "This weekend",
   "chipNextWeek": "Next week",

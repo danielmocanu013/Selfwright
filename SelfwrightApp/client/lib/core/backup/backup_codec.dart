@@ -215,13 +215,15 @@ abstract final class BackupCodec {
               '${(minute % 60).toString().padLeft(2, '0')}';
 
     final lines = [
-      'title,kind,date,time,duration_min,repeat,repeat_after_done_days,'
+      'title,kind,date,deadline,time,duration_min,repeat,'
+          'repeat_after_done_days,'
           'checkable,importance,tags,description',
       for (final e in events)
         [
           e.title,
           e.kind,
           e.date,
+          e.deadline,
           time(e.startMinute),
           e.durationMin,
           e.recurrence,

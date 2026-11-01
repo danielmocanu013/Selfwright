@@ -22,11 +22,23 @@ EventFields newDraft({
   );
 }
 
+/// When an item with a deadline is reminded, until a time is picked for it.
+/// Later than the morning digest, which lists the item too.
+const defaultDeadlineReminderMinute = 18 * 60;
+
 /// The reminders a new item gets from Settings: the default offset for
-/// timed items, the morning of for untimed ones, none for anytime items.
+/// timed items, the morning of for untimed ones, every day for anytime items
+/// with a deadline, none for other anytime items.
 EventFields withDefaultReminders(EventFields f, String defaultCode) {
-  if (f.date == null || defaultCode == 'none') {
+  if (defaultCode == 'none' || (f.date == null && f.deadline == null)) {
     return f.copyWith(reminders: const []);
+  }
+  if (f.date == null) {
+    return f.copyWith(
+      reminders: const [
+        ReminderOffset.daily(at: defaultDeadlineReminderMinute),
+      ],
+    );
   }
   if (f.startMinute == null) {
     return f.copyWith(reminders: const [ReminderOffset.morning]);
@@ -63,7 +75,8 @@ EventFields withTimeAdded(EventFields f, String defaultCode) {
 }
 
 /// Keeps fields consistent after a change: no time or repeat without a
-/// day, no duration without a time, and only reminders that fit.
+/// day, no deadline with one, no duration without a time, and only reminders
+/// that fit.
 EventFields tidy(EventFields f) {
   var next = f;
   if (next.date == null) {
@@ -73,7 +86,20 @@ EventFields tidy(EventFields f) {
       repeat: null,
       repeatMode: EventRepeatMode.calendar,
       repeatAfterDoneDays: null,
-      reminders: const [],
+      reminders: next.deadline == null
+          ? const []
+          : [
+              for (final r in next.reminders)
+                if (r.isDaily) r,
+            ],
+    );
+  } else {
+    next = next.copyWith(
+      deadline: null,
+      reminders: [
+        for (final r in next.reminders)
+          if (!r.isDaily) r,
+      ],
     );
   }
   if (next.startMinute == null) {

@@ -436,6 +436,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get whenAsap => 'As soon as I can';
 
   @override
+  String get qDeadline => 'Is there a deadline?';
+
+  @override
+  String get deadlineNone => 'No deadline';
+
+  @override
+  String get deadlineToday => 'due today';
+
+  @override
+  String get deadlineTomorrow => 'by tomorrow';
+
+  @override
+  String deadlineBy(String date) {
+    return 'by $date';
+  }
+
+  @override
+  String get qRemindDeadline => 'Remind you every day until then?';
+
+  @override
+  String remindDailyAt(String time) {
+    return 'Every day at $time';
+  }
+
+  @override
+  String get reminderBodyDueToday => 'Due today';
+
+  @override
+  String get reminderBodyDueTomorrow => 'Due tomorrow';
+
+  @override
+  String reminderBodyDueOn(String date) {
+    return 'Due $date';
+  }
+
+  @override
+  String digestDeadline(String title, String deadline) {
+    return '$title ($deadline)';
+  }
+
+  @override
+  String get fieldDeadline => 'Deadline';
+
+  @override
   String get qWhichDay => 'Which day?';
 
   @override

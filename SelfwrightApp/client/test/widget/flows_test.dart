@@ -117,6 +117,129 @@ void main() {
     expect(find.byKey(Key('block-${event.id}@')), findsOneWidget);
   });
 
+  appTest('as soon as I can asks for a deadline, then a daily reminder', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('add-plan')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('guided-title')),
+      'Renew ID card',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('guided-next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('when-asap')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Is there a deadline?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Tomorrow'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Remind you every day until then?'), findsOneWidget);
+    expect(find.text('Every day at 6:00 PM'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('remind-daily')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('importance-normal')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Deadline'), findsOneWidget);
+    expect(find.text('Every day at 6:00 PM'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await app.settle();
+
+    final event = (await tester.runAsync(app.repo.load))!.events.single;
+    expect(event.isAnytime, isTrue);
+    expect(event.fields.deadline, d(2026, 10, 19));
+    expect(event.fields.reminders, const [ReminderOffset.daily(at: 18 * 60)]);
+
+    // In Anytime, with when it is due.
+    expect(find.text('Anytime'), findsOneWidget);
+    expect(find.text('by tomorrow'), findsOneWidget);
+    // Today and tomorrow at 18:00, and in the digest as well.
+    final reminders = app.gateway.scheduled.where(
+      (n) => n.kind == NoticeKind.reminder,
+    );
+    expect(reminders.map((n) => n.at), [
+      DateTime(2026, 10, 18, 18),
+      DateTime(2026, 10, 19, 18),
+    ]);
+    final digest = app.gateway.scheduled.firstWhere(
+      (n) => n.kind == NoticeKind.digest,
+    );
+    expect(digest.body, 'Renew ID card (due today)');
+  });
+
+  appTest('a deadline and its reminder can be turned down', (tester) async {
+    final app = await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('add-plan')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('guided-title')), 'Haircut');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('guided-next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('when-asap')));
+    await tester.pumpAndSettle();
+
+    // No deadline goes straight on to importance.
+    await tester.tap(find.byKey(const Key('deadline-none')));
+    await tester.pumpAndSettle();
+    expect(find.text('How important is it?'), findsOneWidget);
+
+    // Back again: with a deadline, "No reminder" is a choice.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Next week'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('remind-none')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('importance-normal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Save'));
+    await app.settle();
+
+    final event = (await tester.runAsync(app.repo.load))!.events.single;
+    expect(event.fields.deadline, d(2026, 10, 19));
+    expect(event.fields.reminders, isEmpty);
+    expect(
+      app.gateway.scheduled.where((n) => n.kind == NoticeKind.reminder),
+      isEmpty,
+    );
+  });
+
+  appTest('the deadline can be picked and cleared on the review card', (
+    tester,
+  ) async {
+    final app = await pumpApp(tester);
+    await tester.enterText(find.byKey(const Key('quick-add')), 'Renew ID card');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await app.settle();
+    await tester.tap(find.text('Renew ID card'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sheet-edit')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No deadline'), findsOneWidget);
+    await tester.tap(find.text('Deadline'));
+    await tester.pumpAndSettle();
+    // The date picker opens on tomorrow, one tap from accepting.
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(find.text('No deadline'), findsNothing);
+    expect(find.text('Tomorrow'), findsOneWidget);
+    expect(find.text('Every day at 6:00 PM'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('No deadline'));
+    await tester.pumpAndSettle();
+    expect(find.text('No deadline'), findsOneWidget);
+    expect(find.text('Every day at 6:00 PM'), findsNothing);
+  });
+
   appTest('repeat-after-done items skip the deciding question', (tester) async {
     final app = await pumpApp(tester);
     await tester.tap(find.byKey(const Key('add-plan')));

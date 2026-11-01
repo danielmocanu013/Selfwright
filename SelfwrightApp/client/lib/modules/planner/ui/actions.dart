@@ -149,9 +149,10 @@ Future<void> moveToPickedDate(
   Occurrence o,
 ) async {
   final today = ref.read(todayProvider);
+  final current = o.date ?? o.deadline;
   final picked = await pickDate(
     context,
-    o.date != null && o.date! >= today ? o.date! : today,
+    current != null && current >= today ? current : today,
   );
   if (picked != null && context.mounted) {
     await moveOccurrence(context, ref, o, picked);

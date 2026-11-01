@@ -30,7 +30,8 @@ class DayDigest {
   /// What will be overdue at the start of that day if nothing changes.
   final List<OverdueEntry> overdue;
 
-  /// The "as soon as I can" items still open, in to-do order.
+  /// The "as soon as I can" items still open and not past a deadline, in
+  /// to-do order.
   final List<Occurrence> anytime;
 
   bool get isEmpty =>
@@ -51,7 +52,11 @@ DayDigest digestFor(PlannerSnapshot snapshot, LocalDate day) {
         if (!o.isTimed) o,
     ]..sort(compareTodo),
     overdue: overdueAt(snapshot, day.atMinute(0)),
-    anytime: snapshot.anytime().where((o) => !o.isResolved).toList()
-      ..sort(compareTodo),
+    anytime:
+        snapshot
+            .anytime()
+            .where((o) => !o.isResolved && !o.pastDeadline(day))
+            .toList()
+          ..sort(compareTodo),
   );
 }

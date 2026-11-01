@@ -44,6 +44,7 @@ class _OccurrenceSheet extends ConsumerWidget {
     final routine = o.kind == EventKind.routine;
     final when = [
       if (o.date == null) l.whenAsap else relativeDay(l, f, o.date!, today),
+      if (o.deadline != null) deadlineText(l, f, o.deadline!, today),
       if (o.isTimed) '${f.time(o.startMinute!)}–${f.time(o.endMinute!)}',
     ].join(' · ');
 

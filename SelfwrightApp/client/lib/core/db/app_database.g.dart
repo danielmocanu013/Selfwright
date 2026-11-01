@@ -157,6 +157,17 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _deadlineMeta = const VerificationMeta(
+    'deadline',
+  );
+  @override
+  late final GeneratedColumn<String> deadline = GeneratedColumn<String>(
+    'deadline',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _startMinuteMeta = const VerificationMeta(
     'startMinute',
   );
@@ -306,6 +317,7 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
     checkable,
     checkableSetByUser,
     date,
+    deadline,
     startMinute,
     durationMin,
     recurrence,
@@ -425,6 +437,12 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
       context.handle(
         _dateMeta,
         date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    }
+    if (data.containsKey('deadline')) {
+      context.handle(
+        _deadlineMeta,
+        deadline.isAcceptableOrUnknown(data['deadline']!, _deadlineMeta),
       );
     }
     if (data.containsKey('start_minute')) {
@@ -571,6 +589,10 @@ class $EventsTable extends Events with TableInfo<$EventsTable, EventRow> {
         DriftSqlType.string,
         data['${effectivePrefix}date'],
       ),
+      deadline: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}deadline'],
+      ),
       startMinute: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}start_minute'],
@@ -645,6 +667,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
   /// `yyyy-MM-dd`; empty means "as soon as I can".
   final String? date;
 
+  /// `yyyy-MM-dd`: the last day for an "as soon as I can" item.
+  final String? deadline;
+
   /// Minutes after local midnight; empty means "any time that day".
   final int? startMinute;
   final int? durationMin;
@@ -676,6 +701,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     required this.checkable,
     required this.checkableSetByUser,
     this.date,
+    this.deadline,
     this.startMinute,
     this.durationMin,
     this.recurrence,
@@ -708,6 +734,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     map['checkable_set_by_user'] = Variable<bool>(checkableSetByUser);
     if (!nullToAbsent || date != null) {
       map['date'] = Variable<String>(date);
+    }
+    if (!nullToAbsent || deadline != null) {
+      map['deadline'] = Variable<String>(deadline);
     }
     if (!nullToAbsent || startMinute != null) {
       map['start_minute'] = Variable<int>(startMinute);
@@ -753,6 +782,9 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       checkable: Value(checkable),
       checkableSetByUser: Value(checkableSetByUser),
       date: date == null && nullToAbsent ? const Value.absent() : Value(date),
+      deadline: deadline == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deadline),
       startMinute: startMinute == null && nullToAbsent
           ? const Value.absent()
           : Value(startMinute),
@@ -799,6 +831,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       checkable: serializer.fromJson<bool>(json['checkable']),
       checkableSetByUser: serializer.fromJson<bool>(json['checkableSetByUser']),
       date: serializer.fromJson<String?>(json['date']),
+      deadline: serializer.fromJson<String?>(json['deadline']),
       startMinute: serializer.fromJson<int?>(json['startMinute']),
       durationMin: serializer.fromJson<int?>(json['durationMin']),
       recurrence: serializer.fromJson<String?>(json['recurrence']),
@@ -832,6 +865,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
       'checkable': serializer.toJson<bool>(checkable),
       'checkableSetByUser': serializer.toJson<bool>(checkableSetByUser),
       'date': serializer.toJson<String?>(date),
+      'deadline': serializer.toJson<String?>(deadline),
       'startMinute': serializer.toJson<int?>(startMinute),
       'durationMin': serializer.toJson<int?>(durationMin),
       'recurrence': serializer.toJson<String?>(recurrence),
@@ -861,6 +895,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     bool? checkable,
     bool? checkableSetByUser,
     Value<String?> date = const Value.absent(),
+    Value<String?> deadline = const Value.absent(),
     Value<int?> startMinute = const Value.absent(),
     Value<int?> durationMin = const Value.absent(),
     Value<String?> recurrence = const Value.absent(),
@@ -887,6 +922,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     checkable: checkable ?? this.checkable,
     checkableSetByUser: checkableSetByUser ?? this.checkableSetByUser,
     date: date.present ? date.value : this.date,
+    deadline: deadline.present ? deadline.value : this.deadline,
     startMinute: startMinute.present ? startMinute.value : this.startMinute,
     durationMin: durationMin.present ? durationMin.value : this.durationMin,
     recurrence: recurrence.present ? recurrence.value : this.recurrence,
@@ -923,6 +959,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
           ? data.checkableSetByUser.value
           : this.checkableSetByUser,
       date: data.date.present ? data.date.value : this.date,
+      deadline: data.deadline.present ? data.deadline.value : this.deadline,
       startMinute: data.startMinute.present
           ? data.startMinute.value
           : this.startMinute,
@@ -966,6 +1003,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
           ..write('checkable: $checkable, ')
           ..write('checkableSetByUser: $checkableSetByUser, ')
           ..write('date: $date, ')
+          ..write('deadline: $deadline, ')
           ..write('startMinute: $startMinute, ')
           ..write('durationMin: $durationMin, ')
           ..write('recurrence: $recurrence, ')
@@ -997,6 +1035,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
     checkable,
     checkableSetByUser,
     date,
+    deadline,
     startMinute,
     durationMin,
     recurrence,
@@ -1027,6 +1066,7 @@ class EventRow extends DataClass implements Insertable<EventRow> {
           other.checkable == this.checkable &&
           other.checkableSetByUser == this.checkableSetByUser &&
           other.date == this.date &&
+          other.deadline == this.deadline &&
           other.startMinute == this.startMinute &&
           other.durationMin == this.durationMin &&
           other.recurrence == this.recurrence &&
@@ -1055,6 +1095,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
   final Value<bool> checkable;
   final Value<bool> checkableSetByUser;
   final Value<String?> date;
+  final Value<String?> deadline;
   final Value<int?> startMinute;
   final Value<int?> durationMin;
   final Value<String?> recurrence;
@@ -1082,6 +1123,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     this.checkable = const Value.absent(),
     this.checkableSetByUser = const Value.absent(),
     this.date = const Value.absent(),
+    this.deadline = const Value.absent(),
     this.startMinute = const Value.absent(),
     this.durationMin = const Value.absent(),
     this.recurrence = const Value.absent(),
@@ -1110,6 +1152,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     required bool checkable,
     this.checkableSetByUser = const Value.absent(),
     this.date = const Value.absent(),
+    this.deadline = const Value.absent(),
     this.startMinute = const Value.absent(),
     this.durationMin = const Value.absent(),
     this.recurrence = const Value.absent(),
@@ -1144,6 +1187,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     Expression<bool>? checkable,
     Expression<bool>? checkableSetByUser,
     Expression<String>? date,
+    Expression<String>? deadline,
     Expression<int>? startMinute,
     Expression<int>? durationMin,
     Expression<String>? recurrence,
@@ -1173,6 +1217,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
       if (checkableSetByUser != null)
         'checkable_set_by_user': checkableSetByUser,
       if (date != null) 'date': date,
+      if (deadline != null) 'deadline': deadline,
       if (startMinute != null) 'start_minute': startMinute,
       if (durationMin != null) 'duration_min': durationMin,
       if (recurrence != null) 'recurrence': recurrence,
@@ -1204,6 +1249,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     Value<bool>? checkable,
     Value<bool>? checkableSetByUser,
     Value<String?>? date,
+    Value<String?>? deadline,
     Value<int?>? startMinute,
     Value<int?>? durationMin,
     Value<String?>? recurrence,
@@ -1232,6 +1278,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
       checkable: checkable ?? this.checkable,
       checkableSetByUser: checkableSetByUser ?? this.checkableSetByUser,
       date: date ?? this.date,
+      deadline: deadline ?? this.deadline,
       startMinute: startMinute ?? this.startMinute,
       durationMin: durationMin ?? this.durationMin,
       recurrence: recurrence ?? this.recurrence,
@@ -1289,6 +1336,9 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
     }
     if (date.present) {
       map['date'] = Variable<String>(date.value);
+    }
+    if (deadline.present) {
+      map['deadline'] = Variable<String>(deadline.value);
     }
     if (startMinute.present) {
       map['start_minute'] = Variable<int>(startMinute.value);
@@ -1348,6 +1398,7 @@ class EventsCompanion extends UpdateCompanion<EventRow> {
           ..write('checkable: $checkable, ')
           ..write('checkableSetByUser: $checkableSetByUser, ')
           ..write('date: $date, ')
+          ..write('deadline: $deadline, ')
           ..write('startMinute: $startMinute, ')
           ..write('durationMin: $durationMin, ')
           ..write('recurrence: $recurrence, ')
@@ -4328,6 +4379,7 @@ typedef $$EventsTableCreateCompanionBuilder = EventsCompanion Function({
   required bool checkable,
   Value<bool> checkableSetByUser,
   Value<String?> date,
+  Value<String?> deadline,
   Value<int?> startMinute,
   Value<int?> durationMin,
   Value<String?> recurrence,
@@ -4356,6 +4408,7 @@ typedef $$EventsTableUpdateCompanionBuilder = EventsCompanion Function({
   Value<bool> checkable,
   Value<bool> checkableSetByUser,
   Value<String?> date,
+  Value<String?> deadline,
   Value<int?> startMinute,
   Value<int?> durationMin,
   Value<String?> recurrence,
@@ -4442,6 +4495,11 @@ class $$EventsTableFilterComposer
 
   ColumnFilters<String> get date => $composableBuilder(
     column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deadline => $composableBuilder(
+    column: $table.deadline,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4580,6 +4638,11 @@ class $$EventsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get deadline => $composableBuilder(
+    column: $table.deadline,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get startMinute => $composableBuilder(
     column: $table.startMinute,
     builder: (column) => ColumnOrderings(column),
@@ -4695,6 +4758,9 @@ class $$EventsTableAnnotationComposer
   GeneratedColumn<String> get date =>
       $composableBuilder(column: $table.date, builder: (column) => column);
 
+  GeneratedColumn<String> get deadline =>
+      $composableBuilder(column: $table.deadline, builder: (column) => column);
+
   GeneratedColumn<int> get startMinute => $composableBuilder(
     column: $table.startMinute,
     builder: (column) => column,
@@ -4785,6 +4851,7 @@ class $$EventsTableTableManager
                 Value<bool> checkable = const Value.absent(),
                 Value<bool> checkableSetByUser = const Value.absent(),
                 Value<String?> date = const Value.absent(),
+                Value<String?> deadline = const Value.absent(),
                 Value<int?> startMinute = const Value.absent(),
                 Value<int?> durationMin = const Value.absent(),
                 Value<String?> recurrence = const Value.absent(),
@@ -4812,6 +4879,7 @@ class $$EventsTableTableManager
                 checkable: checkable,
                 checkableSetByUser: checkableSetByUser,
                 date: date,
+                deadline: deadline,
                 startMinute: startMinute,
                 durationMin: durationMin,
                 recurrence: recurrence,
@@ -4841,6 +4909,7 @@ class $$EventsTableTableManager
                 required bool checkable,
                 Value<bool> checkableSetByUser = const Value.absent(),
                 Value<String?> date = const Value.absent(),
+                Value<String?> deadline = const Value.absent(),
                 Value<int?> startMinute = const Value.absent(),
                 Value<int?> durationMin = const Value.absent(),
                 Value<String?> recurrence = const Value.absent(),
@@ -4868,6 +4937,7 @@ class $$EventsTableTableManager
                 checkable: checkable,
                 checkableSetByUser: checkableSetByUser,
                 date: date,
+                deadline: deadline,
                 startMinute: startMinute,
                 durationMin: durationMin,
                 recurrence: recurrence,

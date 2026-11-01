@@ -76,6 +76,20 @@ class _ReviewCardPageState extends ConsumerState<ReviewCardPage> {
     final issues = validateEvent(current);
     final repeat = repeatSummary(l, f, current);
     final today = ref.watch(todayProvider);
+    final lateNote =
+        !_exactAllowed &&
+            current.reminders.isNotEmpty &&
+            defaultTargetPlatform == TargetPlatform.android
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            child: Text(
+              l.remindersLate,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          )
+        : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -123,6 +137,23 @@ class _ReviewCardPageState extends ConsumerState<ReviewCardPage> {
                     : relativeDay(l, f, current.date!, today),
                 onTap: _editDay,
               ),
+              if (current.date == null)
+                _Row(
+                  icon: Icons.event_busy_outlined,
+                  label: l.fieldDeadline,
+                  value: current.deadline == null
+                      ? l.deadlineNone
+                      : relativeDay(l, f, current.deadline!, today),
+                  onTap: _editDeadline,
+                  trailing: current.deadline == null
+                      ? null
+                      : IconButton(
+                          tooltip: l.deadlineNone,
+                          icon: const Icon(Icons.close, size: 20),
+                          onPressed: () =>
+                              _update((x) => x.copyWith(deadline: null)),
+                        ),
+                ),
               if (current.date != null)
                 _Row(
                   icon: Icons.schedule,
@@ -230,6 +261,28 @@ class _ReviewCardPageState extends ConsumerState<ReviewCardPage> {
             ],
           ),
           const SizedBox(height: 12),
+          if (current.date == null && current.deadline != null)
+            _Card(
+              children: [
+                _Row(
+                  icon: Icons.notifications_outlined,
+                  label: l.fieldReminders,
+                  value: current.reminders.isEmpty
+                      ? l.remindNone
+                      : reminderText(l, f, current.reminders.first),
+                  onTap: _editDailyReminder,
+                  trailing: current.reminders.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: l.remindNone,
+                          icon: const Icon(Icons.close, size: 20),
+                          onPressed: () =>
+                              _update((x) => x.copyWith(reminders: const [])),
+                        ),
+                ),
+                ?lateNote,
+              ],
+            ),
           if (current.date != null)
             _Card(
               children: [
@@ -286,18 +339,7 @@ class _ReviewCardPageState extends ConsumerState<ReviewCardPage> {
                     ],
                   ),
                 ),
-                if (!_exactAllowed &&
-                    current.reminders.isNotEmpty &&
-                    defaultTargetPlatform == TargetPlatform.android)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: Text(
-                      l.remindersLate,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
+                ?lateNote,
               ],
             ),
           const SizedBox(height: 12),
@@ -448,7 +490,9 @@ class _ReviewCardPageState extends ConsumerState<ReviewCardPage> {
       day = await pickDate(context, fields.date ?? today);
       if (day == null) return;
     }
-    final keepDefaults = fields.date == null && fields.reminders.isEmpty;
+    // A deadline's daily reminder says nothing about the new day's.
+    final keepDefaults =
+        fields.date == null && fields.reminders.every((r) => r.isDaily);
     _update((x) {
       var next = x.withDate(day);
       if (keepDefaults && day != null) {
@@ -459,6 +503,37 @@ class _ReviewCardPageState extends ConsumerState<ReviewCardPage> {
       }
       return next;
     });
+  }
+
+  Future<void> _editDeadline() async {
+    final today = ref.read(todayProvider);
+    final current = fields.deadline;
+    final picked = await pickDate(
+      context,
+      current ?? today.addDays(1),
+      first: current == null ? today : LocalDate.min(current, today),
+    );
+    if (picked == null) return;
+    _update((x) {
+      final next = x.copyWith(deadline: picked);
+      return current != null
+          ? next
+          : withDefaultReminders(
+              next,
+              ref.read(profileSettingsProvider).defaultReminder,
+            );
+    });
+  }
+
+  Future<void> _editDailyReminder() async {
+    final current = fields.reminders.isEmpty ? null : fields.reminders.first;
+    final picked = await pickTime(
+      context,
+      current?.minuteOfDay ?? defaultDeadlineReminderMinute,
+    );
+    if (picked != null) {
+      _update((x) => x.copyWith(reminders: [ReminderOffset.daily(at: picked)]));
+    }
   }
 
   Future<void> _editTime() async {

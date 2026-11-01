@@ -58,6 +58,8 @@ String reminderText(AppLocalizations l, Formats f, ReminderOffset r) {
         1 => l.remindDayBeforeAt(time),
         final days => l.remindDaysBeforeAt(days, time),
       };
+    case ReminderKind.dailyAt:
+      return l.remindDailyAt(f.time(r.minuteOfDay!));
     case ReminderKind.before:
       final m = r.minutesBefore!;
       if (m == 0) return l.remindAtTime;
@@ -128,6 +130,19 @@ String ruleSummary(AppLocalizations l, Formats f, RepeatRule rule) {
   if (rule.until != null) return l.summaryUntil(base, f.fullDate(rule.until!));
   if (rule.count != null) return l.summaryCount(base, rule.count!);
   return base;
+}
+
+/// "due today", "by tomorrow" or "by Fri 30 Oct", as seen on [today].
+String deadlineText(
+  AppLocalizations l,
+  Formats f,
+  LocalDate deadline,
+  LocalDate today,
+) {
+  final diff = today.daysUntil(deadline);
+  if (diff == 0) return l.deadlineToday;
+  if (diff == 1) return l.deadlineTomorrow;
+  return l.deadlineBy(f.shortDate(deadline));
 }
 
 /// "Today", "Tomorrow", "Yesterday" or a short date.

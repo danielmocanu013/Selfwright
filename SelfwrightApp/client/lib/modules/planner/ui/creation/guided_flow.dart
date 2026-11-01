@@ -18,6 +18,7 @@ enum _Step {
   title,
   details,
   when,
+  deadline,
   day,
   time,
   duration,
@@ -75,6 +76,9 @@ class _GuidedCreationPageState extends ConsumerState<GuidedCreationPage> {
       if (fields.startMinute != null && !fields.repeatsAfterDone)
         _Step.deciding,
       _Step.remind,
+    ] else ...[
+      _Step.deadline,
+      if (fields.deadline != null) _Step.remind,
     ],
     _Step.importance,
   ];
@@ -181,13 +185,14 @@ class _GuidedCreationPageState extends ConsumerState<GuidedCreationPage> {
     _Step.title => l.qTitle,
     _Step.details => l.qDetails,
     _Step.when => l.qWhen,
+    _Step.deadline => l.qDeadline,
     _Step.day => l.qWhichDay,
     _Step.time => l.qTime,
     _Step.duration => l.qDuration,
     _Step.repeat => l.qRepeat,
     _Step.deciding =>
       fields.repeat != null ? l.qRoutineOrMust : l.qAttendOrDone,
-    _Step.remind => l.qRemind,
+    _Step.remind => fields.date == null ? l.qRemindDeadline : l.qRemind,
     _Step.importance => l.qImportance,
   };
 
@@ -245,7 +250,10 @@ class _GuidedCreationPageState extends ConsumerState<GuidedCreationPage> {
             title: l.whenOnDay,
             selected: dated == true,
             onTap: () {
-              setState(() => dated = true);
+              setState(() {
+                dated = true;
+                remindersChosen = false;
+              });
               _set(
                 (x) => x.date == null
                     ? x.copyWith(date: ref.read(todayProvider))
@@ -260,11 +268,57 @@ class _GuidedCreationPageState extends ConsumerState<GuidedCreationPage> {
             title: l.whenAsap,
             selected: dated == false,
             onTap: () {
-              setState(() => dated = false);
+              setState(() {
+                dated = false;
+                remindersChosen = false;
+              });
               _set((x) => x.copyWith(date: null));
-              // "As soon as I can" jumps straight to importance.
-              setState(() => index = steps.indexOf(_Step.importance));
+              _next();
             },
+          ),
+        ];
+      case _Step.deadline:
+        final weekStart = ref.read(profileSettingsProvider).weekStart;
+        final options = <(String, LocalDate)>[
+          (l.tomorrow, today.addDays(1)),
+          (l.chipThisWeekend, thisWeekend(today)),
+          (l.chipNextWeek, nextWeek(today, weekStart)),
+        ];
+        return [
+          ChoiceTile(
+            key: const Key('deadline-none'),
+            icon: Icons.bolt_outlined,
+            title: l.deadlineNone,
+            selected: fields.deadline == null,
+            onTap: () => _answer((x) => x.copyWith(deadline: null)),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (label, day) in options)
+                ChoiceChip(
+                  label: Text(label),
+                  selected: fields.deadline == day,
+                  onSelected: (_) => _answer((x) => x.copyWith(deadline: day)),
+                ),
+              ActionChip(
+                key: const Key('deadline-pick'),
+                avatar: const Icon(Icons.edit_calendar_outlined, size: 18),
+                label: Text(l.chipPickDate),
+                onPressed: () async {
+                  final picked = await pickDate(
+                    context,
+                    fields.deadline ?? today.addDays(1),
+                    first: today,
+                  );
+                  if (picked != null) {
+                    _answer((x) => x.copyWith(deadline: picked));
+                  }
+                },
+              ),
+            ],
           ),
         ];
       case _Step.day:
@@ -427,6 +481,7 @@ class _GuidedCreationPageState extends ConsumerState<GuidedCreationPage> {
           ),
         ];
       case _Step.remind:
+        if (fields.date == null) return _dailyReminderChoices(context);
         final suggested = withDefaultReminders(
           fields,
           _defaultReminder,
@@ -496,6 +551,48 @@ class _GuidedCreationPageState extends ConsumerState<GuidedCreationPage> {
           ),
         ];
     }
+  }
+
+  /// An item with a deadline is reminded every day until then, at a time
+  /// picked for it.
+  List<Widget> _dailyReminderChoices(BuildContext context) {
+    final l = context.l10n;
+    final f = ref.watch(formatsProvider);
+    final suggested = withDefaultReminders(fields, _defaultReminder).reminders;
+    final current = remindersChosen ? fields.reminders : suggested;
+    final daily = current.isEmpty
+        ? const ReminderOffset.daily(at: defaultDeadlineReminderMinute)
+        : current.first;
+    void choose(List<ReminderOffset> value) {
+      setState(() => remindersChosen = true);
+      _answer((x) => x.copyWith(reminders: value));
+    }
+
+    return [
+      ChoiceTile(
+        key: const Key('remind-none'),
+        icon: Icons.notifications_off_outlined,
+        title: l.remindNone,
+        selected: current.isEmpty,
+        onTap: () => choose(const []),
+      ),
+      ChoiceTile(
+        key: const Key('remind-daily'),
+        icon: Icons.notifications_outlined,
+        title: reminderText(l, f, daily),
+        selected: current.isNotEmpty,
+        onTap: () => choose([daily]),
+      ),
+      ChoiceTile(
+        key: const Key('remind-daily-time'),
+        icon: Icons.schedule,
+        title: l.timePick,
+        onTap: () async {
+          final picked = await pickTime(context, daily.minuteOfDay);
+          if (picked != null) choose([ReminderOffset.daily(at: picked)]);
+        },
+      ),
+    ];
   }
 }
 

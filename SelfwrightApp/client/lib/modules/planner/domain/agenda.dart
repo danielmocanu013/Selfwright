@@ -23,14 +23,19 @@ class OverdueEntry {
 /// * one-time items whose day has passed, or whose time has passed today;
 /// * the latest missed occurrence of each repeating Plan, until it is done
 ///   or skipped;
-/// * repeat-after-done items past their due date.
+/// * repeat-after-done items past their due date;
+/// * "as soon as I can" items past their deadline.
 ///
 /// Routines never become overdue: a missed routine stays on its own day.
 List<OverdueEntry> overdueAt(PlannerSnapshot snapshot, DateTime now) {
   final today = LocalDate.of(now);
   final entries = <OverdueEntry>[];
   for (final event in snapshot.events) {
-    if (event.isAnytime) continue;
+    if (event.isAnytime) {
+      final o = snapshot.find(event.id, null);
+      if (o != null && o.pastDeadline(today)) entries.add(OverdueEntry(o));
+      continue;
+    }
     if (event.repeatsAfterDone) {
       final due = snapshot.nextDue(event);
       if (due != null && due < today) {
@@ -69,7 +74,7 @@ List<OverdueEntry> overdueAt(PlannerSnapshot snapshot, DateTime now) {
     final x = a.occurrence;
     final y = b.occurrence;
     if (x.isHigh != y.isHigh) return x.isHigh ? -1 : 1;
-    final byDay = x.date!.compareTo(y.date!);
+    final byDay = (x.date ?? x.deadline!).compareTo(y.date ?? y.deadline!);
     if (byDay != 0) return byDay;
     return x.title.compareTo(y.title);
   });
@@ -100,7 +105,7 @@ class DayAgenda {
   /// the checkable ones among them were missed.
   final List<Occurrence> due;
 
-  /// "As soon as I can" items. Today only.
+  /// "As soon as I can" items not past a deadline. Today only.
   final List<Occurrence> anytime;
 
   /// Items checked off or skipped.
@@ -135,8 +140,12 @@ DayAgenda dayAgenda(PlannerSnapshot snapshot, LocalDate day, DateTime now) {
     if (seen.add(o.key)) done.add(o);
   }
   done.sort(compareTodo);
-  final anytime = snapshot.anytime().where((o) => !o.isResolved).toList()
-    ..sort(compareTodo);
+  final anytime =
+      snapshot
+          .anytime()
+          .where((o) => !o.isResolved && !o.pastDeadline(today))
+          .toList()
+        ..sort(compareTodo);
   return DayAgenda(
     day: day,
     tense: tense,

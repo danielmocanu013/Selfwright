@@ -10,6 +10,7 @@ import '../domain/digest.dart';
 import '../domain/event.dart';
 import '../domain/occurrence.dart';
 import '../domain/snapshot.dart';
+import '../ui/labels.dart';
 
 /// How far ahead occurrence reminders are considered. The selection cap
 /// keeps only the nearest ones anyway.
@@ -65,7 +66,40 @@ class PlannerNoticeBuilder {
         );
       }
     }
+    for (final o in snapshot.anytime()) {
+      notices.addAll(_dailyReminders(o, now));
+    }
     return notices;
+  }
+
+  /// One reminder a day for an "as soon as I can" item with a deadline, up
+  /// to and including the deadline. Far-off days wait for a later rebuild.
+  Iterable<ScheduledNotice> _dailyReminders(Occurrence o, DateTime now) sync* {
+    final deadline = o.deadline;
+    if (deadline == null || o.isResolved) return;
+    final today = LocalDate.of(now);
+    final last = LocalDate.min(deadline, today.addDays(reminderHorizonDays));
+    for (final r in o.reminders) {
+      if (!r.isDaily) continue;
+      for (var day = today; day <= last; day = day.addDays(1)) {
+        final at = day.atMinute(r.minuteOfDay!);
+        if (!at.isAfter(now)) continue;
+        yield ScheduledNotice(
+          key: 'r:${o.key}:${r.encode()}:${day.toIso()}',
+          at: at,
+          title: o.title,
+          body: _deadlineBody(deadline, day),
+          kind: NoticeKind.reminder,
+          payload: payloadFor(o),
+        );
+      }
+    }
+  }
+
+  String _deadlineBody(LocalDate deadline, LocalDate day) {
+    if (day == deadline) return l10n.reminderBodyDueToday;
+    if (day.addDays(1) == deadline) return l10n.reminderBodyDueTomorrow;
+    return l10n.reminderBodyDueOn(formats.shortDate(deadline));
   }
 
   /// When [r] fires for [o], on this phone's clock.
@@ -81,6 +115,7 @@ class PlannerNoticeBuilder {
       ReminderKind.morningOf => day.atMinute(morningMinute),
       ReminderKind.dayAt =>
         day.addDays(-r.daysBefore!).atMinute(r.minuteOfDay!),
+      ReminderKind.dailyAt => day.atMinute(r.minuteOfDay!),
     };
   }
 
@@ -141,14 +176,21 @@ class PlannerNoticeBuilder {
     return notices;
   }
 
-  /// "Dentist 10:00 · Call the bank (overdue) · Book a haircut"
+  /// "Dentist 10:00 · Call the bank (overdue) · Book a haircut · Renew ID
+  /// card (by Fri 30 Oct)"
   String digestBody(DayDigest digest, {int maxItems = 6}) {
     final parts = <String>[
       for (final o in digest.timed)
         '${o.title} ${formats.time(o.startMinute!)}',
       for (final e in digest.overdue) l10n.digestOverdue(e.occurrence.title),
       for (final o in digest.due) o.title,
-      for (final o in digest.anytime) o.title,
+      for (final o in digest.anytime)
+        o.deadline == null
+            ? o.title
+            : l10n.digestDeadline(
+                o.title,
+                deadlineText(l10n, formats, o.deadline!, digest.day),
+              ),
     ];
     final shown = parts.take(maxItems).toList();
     if (parts.length > maxItems) {

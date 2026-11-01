@@ -25,6 +25,7 @@ void main() {
         ReminderOffset.dayAt(daysBefore: 0, at: 7 * 60 + 30),
         ReminderOffset.dayAt(daysBefore: 1, at: 20 * 60),
         ReminderOffset.dayAt(daysBefore: 30, at: 0),
+        ReminderOffset.daily(at: 18 * 60),
       ]) {
         expect(ReminderOffset.decode(r.encode()), r, reason: r.encode());
       }
@@ -43,6 +44,8 @@ void main() {
         'd1@1440',
         'd1@',
         'd@600',
+        'daily@1440',
+        'daily@',
         '${ReminderOffset.maxMinutesBefore + 1}',
       ]) {
         expect(ReminderOffset.decode(code), isNull, reason: code);

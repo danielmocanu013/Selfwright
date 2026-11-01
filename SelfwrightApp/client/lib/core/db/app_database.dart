@@ -38,7 +38,7 @@ class AppDatabase extends _$AppDatabase {
   final DateTime Function() _now;
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -56,6 +56,9 @@ class AppDatabase extends _$AppDatabase {
         'CREATE INDEX exceptions_event '
         'ON event_exceptions(event_id, occurrence_date)',
       );
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.addColumn(events, events.deadline);
     },
   );
 

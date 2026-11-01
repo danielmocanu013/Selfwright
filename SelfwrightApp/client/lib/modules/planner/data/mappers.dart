@@ -25,6 +25,7 @@ EventFields fieldsFromRow(EventRow r) => EventFields(
   title: r.title,
   description: r.description,
   date: LocalDate.tryParse(r.date),
+  deadline: LocalDate.tryParse(r.deadline),
   startMinute: r.startMinute,
   durationMin: r.durationMin,
   repeat: RepeatRule.tryParse(r.recurrence),
@@ -69,6 +70,7 @@ EventsCompanion rowFromEvent(PlannerEvent event, String clock) {
     checkable: event.checkable,
     checkableSetByUser: Value(f.userCheckable != null),
     date: Value(f.date?.toIso()),
+    deadline: Value(f.date == null ? f.deadline?.toIso() : null),
     startMinute: Value(f.date == null ? null : f.startMinute),
     durationMin: Value(f.startMinute == null ? null : f.durationMin),
     recurrence: Value(

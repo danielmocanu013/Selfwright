@@ -838,6 +838,78 @@ abstract class AppLocalizations {
   /// **'As soon as I can'**
   String get whenAsap;
 
+  /// No description provided for @qDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Is there a deadline?'**
+  String get qDeadline;
+
+  /// No description provided for @deadlineNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No deadline'**
+  String get deadlineNone;
+
+  /// No description provided for @deadlineToday.
+  ///
+  /// In en, this message translates to:
+  /// **'due today'**
+  String get deadlineToday;
+
+  /// No description provided for @deadlineTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'by tomorrow'**
+  String get deadlineTomorrow;
+
+  /// No description provided for @deadlineBy.
+  ///
+  /// In en, this message translates to:
+  /// **'by {date}'**
+  String deadlineBy(String date);
+
+  /// No description provided for @qRemindDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Remind you every day until then?'**
+  String get qRemindDeadline;
+
+  /// No description provided for @remindDailyAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Every day at {time}'**
+  String remindDailyAt(String time);
+
+  /// No description provided for @reminderBodyDueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Due today'**
+  String get reminderBodyDueToday;
+
+  /// No description provided for @reminderBodyDueTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Due tomorrow'**
+  String get reminderBodyDueTomorrow;
+
+  /// No description provided for @reminderBodyDueOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Due {date}'**
+  String reminderBodyDueOn(String date);
+
+  /// No description provided for @digestDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} ({deadline})'**
+  String digestDeadline(String title, String deadline);
+
+  /// No description provided for @fieldDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Deadline'**
+  String get fieldDeadline;
+
   /// No description provided for @qWhichDay.
   ///
   /// In en, this message translates to:

@@ -166,6 +166,17 @@ class Occurrence {
   bool get isResolved => completion != null;
   bool get isHigh => importance == Importance.high;
 
+  /// For "as soon as I can" items, the last day to do it.
+  LocalDate? get deadline => event.fields.deadline;
+
+  /// An "as soon as I can" item still open after its deadline, as of [day].
+  bool pastDeadline(LocalDate day) =>
+      isAnytime &&
+      deadline != null &&
+      deadline! < day &&
+      checkable &&
+      !isResolved;
+
   int? get endMinute => startMinute == null ? null : startMinute! + durationMin;
   bool get crossesMidnight => (endMinute ?? 0) > 24 * 60;
 

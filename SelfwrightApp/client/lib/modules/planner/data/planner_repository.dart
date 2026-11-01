@@ -560,9 +560,16 @@ class PlannerRepository {
           );
         } else {
           // One-time items move outright. A repeat-after-done item moves its
-          // next due date, which the snapshot reads from the start date.
+          // next due date, which the snapshot reads from the start date. An
+          // "as soon as I can" item with a deadline stays one, by a new day.
           await journal.capture(Entities.events, event.id);
-          await _write(PlannerEvent(event.fields.copyWith(date: to)));
+          await _write(
+            PlannerEvent(
+              event.fields.deadline != null
+                  ? event.fields.copyWith(deadline: to)
+                  : event.fields.copyWith(date: to),
+            ),
+          );
         }
         return journal.undo;
       });

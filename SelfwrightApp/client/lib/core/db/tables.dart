@@ -31,6 +31,9 @@ class Events extends Table with SyncedRecord {
   /// `yyyy-MM-dd`; empty means "as soon as I can".
   TextColumn get date => text().nullable()();
 
+  /// `yyyy-MM-dd`: the last day for an "as soon as I can" item.
+  TextColumn get deadline => text().nullable()();
+
   /// Minutes after local midnight; empty means "any time that day".
   IntColumn get startMinute => integer().nullable()();
   IntColumn get durationMin => integer().nullable()();

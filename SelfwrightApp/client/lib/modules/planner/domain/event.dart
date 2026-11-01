@@ -28,6 +28,10 @@ enum ReminderKind {
   /// A clock time on the day or some days before, such as "the day before
   /// at 20:00". Works for timed and untimed items.
   dayAt,
+
+  /// A clock time every day until the deadline of an "as soon as I can"
+  /// item, the deadline itself included.
+  dailyAt,
 }
 
 /// When a reminder fires, relative to its occurrence. The same offset
@@ -51,6 +55,12 @@ class ReminderOffset {
       minutesBefore = null,
       minuteOfDay = at;
 
+  const ReminderOffset.daily({required int at})
+    : kind = ReminderKind.dailyAt,
+      minutesBefore = null,
+      daysBefore = null,
+      minuteOfDay = at;
+
   static const atTime = ReminderOffset.before(0);
   static const tenMinutes = ReminderOffset.before(10);
   static const oneHour = ReminderOffset.before(60);
@@ -68,12 +78,14 @@ class ReminderOffset {
   /// Set for [ReminderKind.dayAt]; 0 means the day itself.
   final int? daysBefore;
 
-  /// Set for [ReminderKind.dayAt]: minutes after midnight.
+  /// Set for [ReminderKind.dayAt] and [ReminderKind.dailyAt]: minutes after
+  /// midnight.
   final int? minuteOfDay;
 
   bool get isMorningOf => kind == ReminderKind.morningOf;
   bool get isBefore => kind == ReminderKind.before;
   bool get isDayAt => kind == ReminderKind.dayAt;
+  bool get isDaily => kind == ReminderKind.dailyAt;
 
   /// Only "before the start" needs a start time.
   bool get needsTime => isBefore;
@@ -83,16 +95,20 @@ class ReminderOffset {
     ReminderKind.before => (minutesBefore! + 24 * 60 - 1) ~/ (24 * 60),
     ReminderKind.morningOf => 0,
     ReminderKind.dayAt => daysBefore!,
+    ReminderKind.dailyAt => 0,
   };
 
-  /// `10`, `morning` or `d1@1200` (one day before at 20:00).
+  /// `10`, `morning`, `d1@1200` (one day before at 20:00) or `daily@1080`
+  /// (every day at 18:00).
   String encode() => switch (kind) {
     ReminderKind.before => '$minutesBefore',
     ReminderKind.morningOf => 'morning',
     ReminderKind.dayAt => 'd$daysBefore@$minuteOfDay',
+    ReminderKind.dailyAt => 'daily@$minuteOfDay',
   };
 
   static final _dayAt = RegExp(r'^d(\d{1,2})@(\d{1,4})$');
+  static final _daily = RegExp(r'^daily@(\d{1,4})$');
 
   static ReminderOffset? decode(String code) {
     if (code == 'morning') return morning;
@@ -102,6 +118,11 @@ class ReminderOffset {
       final minute = int.parse(dayAt[2]!);
       if (days > maxDaysAhead || minute >= 24 * 60) return null;
       return ReminderOffset.dayAt(daysBefore: days, at: minute);
+    }
+    final daily = _daily.firstMatch(code);
+    if (daily != null) {
+      final minute = int.parse(daily[1]!);
+      return minute >= 24 * 60 ? null : ReminderOffset.daily(at: minute);
     }
     final minutes = int.tryParse(code);
     if (minutes == null || minutes < 0 || minutes > maxMinutesBefore) {
@@ -138,6 +159,7 @@ class EventFields {
     required this.createdAt,
     this.description = '',
     this.date,
+    this.deadline,
     this.startMinute,
     this.durationMin,
     this.repeat,
@@ -164,6 +186,10 @@ class EventFields {
 
   /// Null means "as soon as I can".
   final LocalDate? date;
+
+  /// For "as soon as I can" items, the last day to do it. Past it, the item
+  /// is overdue.
+  final LocalDate? deadline;
 
   /// Minutes after midnight. Null means any time that day.
   final int? startMinute;
@@ -212,6 +238,7 @@ class EventFields {
     String? title,
     String? description,
     Object? date = _unset,
+    Object? deadline = _unset,
     Object? startMinute = _unset,
     Object? durationMin = _unset,
     Object? repeat = _unset,
@@ -233,6 +260,7 @@ class EventFields {
     title: title ?? this.title,
     description: description ?? this.description,
     date: date == _unset ? this.date : date as LocalDate?,
+    deadline: deadline == _unset ? this.deadline : deadline as LocalDate?,
     startMinute: startMinute == _unset ? this.startMinute : startMinute as int?,
     durationMin: durationMin == _unset ? this.durationMin : durationMin as int?,
     repeat: repeat == _unset ? this.repeat : repeat as RepeatRule?,
@@ -277,6 +305,7 @@ class EventFields {
       other.title == title &&
       other.description == description &&
       other.date == date &&
+      other.deadline == deadline &&
       other.startMinute == startMinute &&
       other.durationMin == durationMin &&
       other.repeat == repeat &&
@@ -300,6 +329,7 @@ class EventFields {
     title,
     description,
     date,
+    deadline,
     startMinute,
     durationMin,
     repeat,

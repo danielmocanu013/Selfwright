@@ -317,10 +317,14 @@ class TodoRow extends ConsumerWidget {
     final planner = PlannerColors.of(context);
     final today = ref.watch(todayProvider);
     final o = occurrence;
+    final dueDay = o.date ?? o.deadline;
+    final showDeadline =
+        !overdue && o.isAnytime && o.deadline != null && !o.isResolved;
     final subtitle = <String>[
-      if (overdue && o.date != null) relativeDay(l, f, o.date!, today),
+      if (overdue && dueDay != null) relativeDay(l, f, dueDay, today),
       if (overdue && missedCount > 1) l.missedCount(missedCount),
       if (o.isTimed) f.time(o.startMinute!),
+      if (showDeadline) deadlineText(l, f, o.deadline!, today),
     ];
     final row = InkWell(
       onTap: () => showOccurrenceSheet(context, o),
@@ -369,6 +373,8 @@ class TodoRow extends ConsumerWidget {
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: overdue
                               ? planner.overdue
+                              : showDeadline && o.deadline == today
+                              ? planner.high
                               : theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
