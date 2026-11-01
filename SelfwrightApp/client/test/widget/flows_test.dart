@@ -6,6 +6,7 @@ import 'package:selfwright/core/notifications/notice.dart';
 import 'package:selfwright/core/recurrence/repeat_rule.dart';
 import 'package:selfwright/core/security/app_lock.dart';
 import 'package:selfwright/core/settings/profile_settings.dart';
+import 'package:selfwright/core/time/local_date.dart';
 import 'package:selfwright/modules/planner/data/planner_repository.dart';
 import 'package:selfwright/modules/planner/domain/event.dart';
 import 'package:selfwright/modules/planner/domain/occurrence.dart';
@@ -19,15 +20,17 @@ Future<void> seedRoutine(
   required String id,
   required String title,
   required int at,
+  LocalDate? start,
   EventIntent intent = EventIntent.accomplish,
   List<LocalDateLike> done = const [],
+  List<LocalDateLike> skipped = const [],
 }) async {
   final repo = PlannerRepository(db);
   final event = await repo.create(
     ev(
       title,
       id: id,
-      date: d(2026, 10, 12),
+      date: start ?? d(2026, 10, 12),
       at: at,
       duration: 60,
       repeat: RepeatRule.daily(),
@@ -39,6 +42,12 @@ Future<void> seedRoutine(
     await repo.setStatus(
       snapshot.on(d(day.$1, day.$2, day.$3)).single,
       CompletionStatus.done,
+    );
+  }
+  for (final day in skipped) {
+    await repo.setStatus(
+      snapshot.on(d(day.$1, day.$2, day.$3)).single,
+      CompletionStatus.skipped,
     );
   }
 }
@@ -351,28 +360,40 @@ void main() {
     await tester.tap(find.byKey(const Key('goal-series-next')));
     await tester.pumpAndSettle();
     expect(find.text('Set your aim'), findsOneWidget);
-    expect(find.text('80% attendance'), findsOneWidget);
+    // The aim is a number of sessions, out of all 31 this month, though Run
+    // only started on the 12th.
+    expect(find.text('25 of 31'), findsOneWidget);
+    expect(find.text('sessions a month · 81%'), findsOneWidget);
     await tester.tap(find.byKey(const Key('goal-aim-plus')));
     await tester.pumpAndSettle();
-    expect(find.text('85% attendance'), findsOneWidget);
+    expect(find.text('26 of 31'), findsOneWidget);
+    expect(find.text('sessions a month · 84%'), findsOneWidget);
+    // Another period keeps the share, rounded up: 84% of 7 sessions.
+    await tester.tap(find.byKey(const Key('goal-show-weekly')));
+    await tester.pumpAndSettle();
+    expect(find.text('6 of 7'), findsOneWidget);
+    expect(find.text('sessions a week · 86%'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('goal-show-monthly')));
+    await tester.pumpAndSettle();
+    expect(find.text('26 of 31'), findsOneWidget);
     await tester.tap(find.byKey(const Key('goal-aim-minus')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('goal-next')));
     await tester.pumpAndSettle();
     final name = tester.widget<TextField>(find.byKey(const Key('goal-name')));
-    expect(name.controller!.text, 'Run: 80% attendance');
+    expect(name.controller!.text, 'Run: 81% attendance');
     await tester.tap(find.byKey(const Key('goal-save')));
     await app.settle();
 
-    // Daily runs from Monday 12 October: 20 this month. On Sunday the 18th,
-    // 2 of the 6 due were done; today's is still to come.
-    expect(find.text('Run: 80% attendance'), findsOneWidget);
-    expect(find.text('2 of 20 this month'), findsOneWidget);
-    expect(find.text('33.33% attendance · aim 80%'), findsOneWidget);
-    expect(find.text('33%'), findsOneWidget);
-    expect(find.text('Behind'), findsOneWidget);
+    // The aim is 25 of October's 31 sessions. On Sunday the 18th, 2 were done
+    // and 4 missed, which it has room for; today's is still to come.
+    expect(find.text('Run: 81% attendance'), findsOneWidget);
+    expect(find.text('2 of 31 this month'), findsOneWidget);
+    expect(find.text('Aim 25 of 31'), findsOneWidget);
+    expect(find.text('8%'), findsOneWidget);
+    expect(find.text('On track'), findsOneWidget);
     // One task: the total is the whole story, with no rows under it.
-    expect(find.text('2 of 20'), findsNothing);
+    expect(find.text('2 of 31'), findsNothing);
 
     await tester.tap(find.byKey(const Key('new-goal')));
     await tester.pumpAndSettle();
@@ -383,7 +404,201 @@ void main() {
     // The Planner shows the goal inline.
     await tester.tap(find.byKey(const Key('nav-planner')));
     await app.settle();
-    expect(find.textContaining('Run: 80% attendance'), findsOneWidget);
+    expect(find.textContaining('Run: 81% attendance'), findsOneWidget);
+  });
+
+  appTest('goals: progress is toward the aim, out of the whole period', (
+    tester,
+  ) async {
+    // Gym every day from Friday 30 October, with today's session done: only
+    // 3 sessions are left in this week and 2 in this month.
+    final app = await pumpApp(
+      tester,
+      now: DateTime(2026, 10, 30, 18),
+      seed: (db) async {
+        await seedRoutine(
+          db,
+          id: 'gym',
+          title: 'Gym',
+          at: hm(12),
+          start: d(2026, 10, 30),
+          done: const [(2026, 10, 30)],
+        );
+        await ProfileSettingsRepository(db)
+            .set(ProfileSettings.keys.enabledModules, ['goals']);
+      },
+    );
+    await tester.tap(find.byKey(const Key('nav-goals')));
+    await app.settle();
+    await tester.tap(find.byKey(const Key('new-goal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('goal-series-Gym')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('goal-series-next')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('25 of 31'), findsOneWidget);
+    expect(find.text('sessions a month · 81%'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('goal-show-yearly')));
+    await tester.pumpAndSettle();
+    expect(find.text('293 of 366'), findsOneWidget);
+    expect(find.text('sessions a year · 80%'), findsOneWidget);
+    // A year of sessions is too many to step through one at a time.
+    await tester.tap(find.byKey(const Key('goal-aim-plus')));
+    await tester.pumpAndSettle();
+    expect(find.text('298 of 366'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('goal-show-weekly')));
+    await tester.pumpAndSettle();
+    expect(find.text('6 of 7'), findsOneWidget);
+    expect(find.text('sessions a week · 86%'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('goal-aim-minus')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('goal-aim-minus')));
+    await tester.pumpAndSettle();
+    expect(find.text('4 of 7'), findsOneWidget);
+    expect(find.text('sessions a week · 57%'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('goal-next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('goal-save')));
+    await app.settle();
+
+    // One session of the week's 7, a quarter of the way to the 4 aimed for.
+    expect(find.text('1 of 7 this week'), findsOneWidget);
+    expect(find.text('Aim 4 of 7'), findsOneWidget);
+    expect(find.text('25%'), findsOneWidget);
+    expect(find.text('On track'), findsOneWidget);
+  });
+
+  appTest('goals: the aim goes up to the most a period can hold', (
+    tester,
+  ) async {
+    // Gym every day from Monday 26 October, with two sessions skipped and two
+    // made: the limit and the totals stay the same, whatever happened.
+    final app = await pumpApp(
+      tester,
+      now: DateTime(2026, 10, 30, 18),
+      seed: (db) async {
+        await seedRoutine(
+          db,
+          id: 'gym',
+          title: 'Gym',
+          at: hm(12),
+          start: d(2026, 10, 26),
+          done: const [(2026, 10, 28), (2026, 10, 29)],
+          skipped: const [(2026, 10, 26), (2026, 10, 27)],
+        );
+        await ProfileSettingsRepository(db)
+            .set(ProfileSettings.keys.enabledModules, ['goals']);
+      },
+    );
+    await tester.tap(find.byKey(const Key('nav-goals')));
+    await app.settle();
+    await tester.tap(find.byKey(const Key('new-goal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('goal-series-Gym')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('goal-series-next')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('goal-show-weekly')));
+    await tester.pumpAndSettle();
+    expect(find.text('6 of 7'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('goal-aim-plus')));
+    await tester.pumpAndSettle();
+    expect(find.text('7 of 7'), findsOneWidget);
+    expect(find.text('sessions a week · 100%'), findsOneWidget);
+    final plus = find.byKey(const Key('goal-aim-plus'));
+    expect(tester.widget<IconButton>(plus).onPressed, isNull);
+    await tester.tap(find.byKey(const Key('goal-show-yearly')));
+    await tester.pumpAndSettle();
+    expect(find.text('366 of 366'), findsOneWidget);
+    expect(find.text('sessions a year · 100%'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('goal-show-monthly')));
+    await tester.pumpAndSettle();
+    expect(find.text('31 of 31'), findsOneWidget);
+    expect(find.text('sessions a month · 100%'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('goal-show-weekly')));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 3; i++) {
+      await tester.tap(find.byKey(const Key('goal-aim-minus')));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('4 of 7'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('goal-next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('goal-save')));
+    await app.settle();
+
+    // Out of all 7, with the skipped ones among those not made. Two sessions
+    // are halfway to the 4 aimed for, with three days left to make the rest.
+    expect(find.text('2 of 7 this week'), findsOneWidget);
+    expect(find.text('Aim 4 of 7'), findsOneWidget);
+    expect(find.text('50%'), findsOneWidget);
+    expect(find.text('On track'), findsOneWidget);
+
+    await tester.tap(find.text('2 of 7 this week'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Month'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 31 this month'), findsOneWidget);
+    expect(find.text('Aim 18 of 31'), findsOneWidget);
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 365 this year'), findsOneWidget);
+    expect(find.text('Aim 209 of 365'), findsOneWidget);
+  });
+
+  appTest('goals: a shorter month or a longer year changes what is shown', (
+    tester,
+  ) async {
+    // February 2028 has 29 days, and 2028 is a leap year.
+    final app = await pumpApp(
+      tester,
+      now: DateTime(2028, 2, 10, 18),
+      seed: (db) async {
+        await seedRoutine(
+          db,
+          id: 'gym',
+          title: 'Gym',
+          at: hm(12),
+          start: d(2028, 2, 1),
+          done: const [(2028, 2, 1)],
+        );
+        await ProfileSettingsRepository(db)
+            .set(ProfileSettings.keys.enabledModules, ['goals']);
+      },
+    );
+    await tester.tap(find.byKey(const Key('nav-goals')));
+    await app.settle();
+    await tester.tap(find.byKey(const Key('new-goal')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('goal-series-Gym')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('goal-series-next')));
+    await tester.pumpAndSettle();
+
+    // The aim is set against a 31-day month, even in February.
+    expect(find.text('25 of 31'), findsOneWidget);
+    for (var i = 0; i < 6; i++) {
+      await tester.tap(find.byKey(const Key('goal-aim-plus')));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('31 of 31'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('goal-next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('goal-save')));
+    await app.settle();
+
+    // 31 times a month is every session of the month it is shown for.
+    expect(find.text('1 of 29 this month'), findsOneWidget);
+    expect(find.text('Aim 29 of 29'), findsOneWidget);
+    await tester.tap(find.text('1 of 29 this month'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 366 this year'), findsOneWidget);
+    expect(find.text('Aim 366 of 366'), findsOneWidget);
   });
 
   appTest('goals: several tasks, a total, and week, month and year', (
@@ -431,13 +646,14 @@ void main() {
     await tester.tap(find.byKey(const Key('goal-next')));
     await tester.pumpAndSettle();
     final name = tester.widget<TextField>(find.byKey(const Key('goal-name')));
-    expect(name.controller!.text, 'Run, Swim: 80% attendance');
+    expect(name.controller!.text, 'Run, Swim: 86% attendance');
     await tester.tap(find.byKey(const Key('goal-save')));
     await app.settle();
 
-    // This week: 2 of 6 runs due and all 6 swims, 14 sessions in all.
+    // This week: 8 sessions done out of 14, aiming for 12. Run has missed 4,
+    // and the aim only has room for 2.
     expect(find.text('8 of 14 this week'), findsOneWidget);
-    expect(find.text('66.67% attendance · aim 80%'), findsOneWidget);
+    expect(find.text('Aim 12 of 14'), findsOneWidget);
     expect(find.text('Behind'), findsOneWidget);
     expect(find.text('Run'), findsOneWidget);
     expect(find.text('2 of 7'), findsOneWidget);
@@ -446,19 +662,21 @@ void main() {
     expect(find.text('6 of 7'), findsOneWidget);
     expect(find.text('100%'), findsOneWidget);
 
-    await tester.tap(find.text('Run, Swim: 80% attendance'));
+    await tester.tap(find.text('Run, Swim: 86% attendance'));
     await tester.pumpAndSettle();
     // The detail opens on the card's period, then switches.
     expect(find.text('8 of 14 this week'), findsNWidgets(2));
     await tester.tap(find.text('Month'));
     await tester.pumpAndSettle();
-    expect(find.text('8 of 40 this month'), findsOneWidget);
-    expect(find.text('2 of 20'), findsOneWidget);
+    expect(find.text('8 of 62 this month'), findsOneWidget);
+    // The same share in another period: 12 of 14 becomes 54 of 62.
+    expect(find.text('Aim 54 of 62'), findsOneWidget);
+    expect(find.text('2 of 31'), findsOneWidget);
     await tester.tap(find.text('Year'));
     await tester.pumpAndSettle();
-    // 12 October to 31 December: 81 sessions of each.
-    expect(find.text('8 of 162 this year'), findsOneWidget);
-    expect(find.text('6 of 81'), findsOneWidget);
+    // The whole year: 365 sessions of each.
+    expect(find.text('8 of 730 this year'), findsOneWidget);
+    expect(find.text('6 of 365'), findsOneWidget);
   });
 
   appTest('app lock covers the planner until unlocked', (tester) async {

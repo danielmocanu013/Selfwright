@@ -230,22 +230,22 @@ void main() {
       createdAt: DateTime.utc(2026),
     );
 
-    test('is met once secure, otherwise judged on the sessions due', () {
-      // Four sessions a week in October: 16 in all, aiming for 80%.
+    test('is met at the aim, and behind once it misses too many', () {
+      // 16 sessions, aiming for 80%: 13 of them, with room to miss 3.
       expect(
         attendanceStatus(const SessionCount(attended: 13, upcoming: 3), 0.8),
         GoalStatus.met,
       );
       expect(
         attendanceStatus(
-          const SessionCount(attended: 11, missed: 1, upcoming: 4),
+          const SessionCount(attended: 2, missed: 3, upcoming: 11),
           0.8,
         ),
         GoalStatus.onTrack,
       );
       expect(
         attendanceStatus(
-          const SessionCount(attended: 2, missed: 2, upcoming: 12),
+          const SessionCount(attended: 2, missed: 4, upcoming: 10),
           0.8,
         ),
         GoalStatus.behind,
@@ -269,9 +269,9 @@ void main() {
       );
       expect(month.window, PeriodWindow(d(2026, 10, 1), d(2026, 10, 31)));
       expect(month.value, 11);
-      expect(month.target, 16);
-      // 11 of the 12 sessions due so far.
-      expect(month.progress, closeTo(11 / 12, 1e-9));
+      // 80% of the 16 sessions.
+      expect(month.target, 13);
+      expect(month.progress, closeTo(11 / 13, 1e-9));
       expect(month.status, GoalStatus.onTrack);
       expect(
         evaluateAttendance(
@@ -295,17 +295,82 @@ void main() {
       );
     });
 
-    test('at the end of the month, 11 of 16 is 68.75%', () {
+    test('runs toward the aim, out of the whole period', () {
+      // Gym every day from Friday 30 October, aiming for 4 of 7 a week, with
+      // today's session done. Monday to Thursday came before it started.
       final p = evaluateAttendance(
-        attendance(),
-        sessions: (_, _) => const SessionCount(attended: 11, missed: 5),
-        now: DateTime(2026, 10, 31, 23),
+        attendance(
+          aim: 4 / 7 * 100,
+          period: GoalPeriod.weekly,
+          start: d(2026, 10, 30),
+        ),
+        sessions: (_, _) =>
+            const SessionCount(attended: 1, upcoming: 2, whole: 7),
+        now: DateTime(2026, 10, 30, 18),
         weekStart: 1,
       );
-      expect(p.sessions!.rate, 0.6875);
-      expect(p.status, GoalStatus.behind);
-      expect(const Formats().percent(0.6875, decimals: 2), '68.75%');
-      expect(const Formats().percent(0.6875), '69%');
+      expect(p.sessions!.whole, 7);
+      expect(p.value, 1);
+      expect(p.target, 4);
+      expect(p.progress, 0.25);
+      expect(p.remaining, 3);
+      expect(p.status, GoalStatus.onTrack);
+      expect(const Formats().percent(p.progress), '25%');
+    });
+
+    test('going past the aim counts, and no session means no progress', () {
+      final over = evaluateAttendance(
+        attendance(aim: 4 / 7 * 100, period: GoalPeriod.weekly),
+        sessions: (_, _) => const SessionCount(attended: 6, missed: 1),
+        now: now,
+        weekStart: 1,
+      );
+      expect(over.progress, 1.5);
+      expect(over.status, GoalStatus.met);
+      final none = evaluateAttendance(
+        attendance(),
+        sessions: (_, _) => SessionCount.none,
+        now: now,
+        weekStart: 1,
+      );
+      expect(none.target, 0);
+      expect(none.progress, 0);
+      expect(none.status, GoalStatus.onTrack);
+      expect(aimProgress(SessionCount.none, 0.8), isNull);
+      expect(aimProgress(const SessionCount(attended: 1, missed: 3), 0.5), 0.5);
+    });
+
+    test('sessions from before a task started are not missed', () {
+      // Aiming for 4 of 7, with room to miss 3 of those it really has.
+      const aim = 4 / 7;
+      expect(
+        attendanceStatus(
+          const SessionCount(missed: 3, upcoming: 1, whole: 7),
+          aim,
+        ),
+        GoalStatus.onTrack,
+      );
+      expect(
+        attendanceStatus(const SessionCount(missed: 4, whole: 7), aim),
+        GoalStatus.behind,
+      );
+    });
+
+    test('a first period cut short by the start is judged in full', () {
+      // From Wednesday 30 September: 5 sessions that week, 3 of them made.
+      final past = pastAttendance(
+        attendance(
+          aim: 4 / 7 * 100,
+          period: GoalPeriod.weekly,
+          start: d(2026, 9, 30),
+        ),
+        sessions: (_, _) =>
+            const SessionCount(attended: 3, missed: 2, whole: 7),
+        now: now,
+        weekStart: 1,
+      );
+      expect(past.single.window.from, d(2026, 9, 28));
+      expect(past.single.met, isFalse);
     });
 
     test('has not started before its first task', () {
@@ -319,6 +384,39 @@ void main() {
         ).status,
         GoalStatus.notStarted,
       );
+    });
+
+    test('an aim in sessions rounds up, and reaching it meets the goal', () {
+      final aim = attendance(aim: 12 / 13 * 100).aim;
+      expect(sessionsForAim(aim, 13), 12);
+      expect(sessionsForAim(aim, 14), 13);
+      expect(sessionsForAim(aim, 3), 3);
+      expect(sessionsForAim(aim, 0), 0);
+      // An exact share stays exact.
+      expect(sessionsForAim(0.9, 20), 18);
+      expect(sessionsForAim(0.8, 20), 16);
+      expect(
+        attendanceStatus(const SessionCount(attended: 12, upcoming: 1), aim),
+        GoalStatus.met,
+      );
+      expect(
+        attendanceStatus(const SessionCount(attended: 11, upcoming: 2), aim),
+        GoalStatus.onTrack,
+      );
+    });
+
+    test('an aim is out of the most sessions a period can hold', () {
+      final everyDay = [
+        for (var i = 0; i < 3000; i++) d(2026, 10, 30).addDays(i),
+      ];
+      int most(GoalPeriod period, [List<LocalDate>? days]) =>
+          mostSessionsInPeriod(attendance(period: period), days ?? everyDay, 1);
+      expect(most(GoalPeriod.weekly), 7);
+      expect(most(GoalPeriod.monthly), 31);
+      expect(most(GoalPeriod.yearly), 366);
+      // Two tasks add up, on the same days.
+      expect(most(GoalPeriod.weekly, [...everyDay, ...everyDay]), 14);
+      expect(most(GoalPeriod.monthly, const []), 0);
     });
 
     test('past periods meet the aim or not, and make a streak', () {

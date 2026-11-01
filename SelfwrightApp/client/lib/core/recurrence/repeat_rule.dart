@@ -376,6 +376,25 @@ class RepeatRule {
     ];
   }
 
+  /// Dates in [from]..[to] the rule would have produced before [anchor], had
+  /// it been running already. Its end is left out, being counted from
+  /// [anchor] on.
+  List<LocalDate> datesBefore(LocalDate anchor, LocalDate from, LocalDate to) {
+    final last = LocalDate.min(to, anchor.addDays(-1));
+    if (last < from) return const [];
+    // Back by whole cycles, so "every other week" keeps to its weeks.
+    var earlier = anchor;
+    while (earlier > from) {
+      earlier = switch (frequency) {
+        RepeatFrequency.daily => earlier.addDays(-interval),
+        RepeatFrequency.weekly => earlier.addDays(-7 * interval),
+        RepeatFrequency.monthly => earlier.addMonths(-interval),
+        RepeatFrequency.yearly => earlier.addMonths(-12 * interval),
+      };
+    }
+    return endingOn(null).datesBetween(earlier, from, last);
+  }
+
   /// Whether the rule produces [date] from [anchor].
   bool occursOn(LocalDate anchor, LocalDate date) =>
       datesBetween(anchor, date, date).isNotEmpty;

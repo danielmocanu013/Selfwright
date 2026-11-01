@@ -2364,8 +2364,14 @@ abstract class AppLocalizations {
   /// No description provided for @goalAimBody.
   ///
   /// In en, this message translates to:
-  /// **'Attendance is the share of sessions due so far that you checked off. Skipped sessions don\'t count against you.'**
+  /// **'How many sessions do you want to make? Shorter months and other periods keep the same share.'**
   String get goalAimBody;
+
+  /// No description provided for @goalAimSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'sessions {period} · {percent}'**
+  String goalAimSessions(String period, String percent);
 
   /// No description provided for @goalAttendance.
   ///
@@ -2373,16 +2379,16 @@ abstract class AppLocalizations {
   /// **'{percent} attendance'**
   String goalAttendance(String percent);
 
-  /// No description provided for @goalAttendanceAim.
+  /// No description provided for @goalAim.
   ///
   /// In en, this message translates to:
-  /// **'{percent} attendance · aim {aim}'**
-  String goalAttendanceAim(String percent, String aim);
+  /// **'Aim {aim}'**
+  String goalAim(String aim);
 
   /// No description provided for @goalNoneDue.
   ///
   /// In en, this message translates to:
-  /// **'No sessions due yet · aim {aim}'**
+  /// **'No sessions in this period · aim {aim}'**
   String goalNoneDue(String aim);
 
   /// No description provided for @goalAttendanceNameDefault.

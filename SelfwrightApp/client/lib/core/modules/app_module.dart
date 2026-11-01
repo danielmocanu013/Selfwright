@@ -48,7 +48,8 @@ enum Aggregation {
   average,
   latest,
 
-  /// Sessions attended out of those due. Needs [MetricDefinition.sessions].
+  /// Sessions attended, against an aim out of a whole period. Needs
+  /// [MetricDefinition.sessions].
   attendance,
 }
 
@@ -74,29 +75,37 @@ class MetricQuery {
 /// Skipped sessions are left out, so they count neither for nor against.
 @immutable
 class SessionCount {
-  const SessionCount({this.attended = 0, this.missed = 0, this.upcoming = 0});
+  const SessionCount({
+    this.attended = 0,
+    this.missed = 0,
+    this.upcoming = 0,
+    this._whole,
+  });
 
   static const none = SessionCount();
 
   final int attended;
 
-  /// Past sessions that were never checked off.
+  /// Sessions that can no longer be attended: past ones never checked off,
+  /// and those skipped or removed.
   final int missed;
 
   /// Sessions not due yet. Today's stays here until the day is over.
   final int upcoming;
 
-  /// Sessions due so far.
-  int get due => attended + missed;
-  int get scheduled => due + upcoming;
+  final int? _whole;
 
-  /// The share of due sessions attended, or null before any is due.
-  double? get rate => due == 0 ? null : attended / due;
+  /// Every session the schedule puts in the period, which an aim is out of.
+  /// What happened to them makes no difference, and those from before the
+  /// task's first day count too, without being missed. With no schedule, the
+  /// sessions there are.
+  int get whole => _whole ?? attended + missed + upcoming;
 
   SessionCount operator +(SessionCount other) => SessionCount(
     attended: attended + other.attended,
     missed: missed + other.missed,
     upcoming: upcoming + other.upcoming,
+    whole: whole + other.whole,
   );
 
   @override
@@ -104,13 +113,14 @@ class SessionCount {
       other is SessionCount &&
       other.attended == attended &&
       other.missed == missed &&
-      other.upcoming == upcoming;
+      other.upcoming == upcoming &&
+      other.whole == whole;
 
   @override
-  int get hashCode => Object.hash(attended, missed, upcoming);
+  int get hashCode => Object.hash(attended, missed, upcoming, whole);
 
   @override
-  String toString() => 'SessionCount($attended, $missed, $upcoming)';
+  String toString() => 'SessionCount($attended, $missed, $upcoming, of $whole)';
 }
 
 /// Something a module can measure. [evaluate] watches the module's data

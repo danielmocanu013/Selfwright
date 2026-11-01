@@ -41,11 +41,15 @@ class GoalTargetView {
   const GoalTargetView({
     required this.label,
     required this.sessions,
+    required this.aimed,
     required this.status,
   });
 
   final String label;
   final SessionCount sessions;
+
+  /// The task's share of the aim, in sessions.
+  final int aimed;
   final GoalStatus status;
 }
 
@@ -193,6 +197,7 @@ GoalView? _attendanceView(
       GoalTargetView(
         label: label,
         sessions: sessions,
+        aimed: sessionsForAim(goal.aim, sessions.whole),
         status: attendanceStatus(sessions, goal.aim),
       ),
     );

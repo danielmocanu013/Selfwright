@@ -1434,7 +1434,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goalAimBody =>
-      'Attendance is the share of sessions due so far that you checked off. Skipped sessions don\'t count against you.';
+      'How many sessions do you want to make? Shorter months and other periods keep the same share.';
+
+  @override
+  String goalAimSessions(String period, String percent) {
+    return 'sessions $period · $percent';
+  }
 
   @override
   String goalAttendance(String percent) {
@@ -1442,13 +1447,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String goalAttendanceAim(String percent, String aim) {
-    return '$percent attendance · aim $aim';
+  String goalAim(String aim) {
+    return 'Aim $aim';
   }
 
   @override
   String goalNoneDue(String aim) {
-    return 'No sessions due yet · aim $aim';
+    return 'No sessions in this period · aim $aim';
   }
 
   @override

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,7 +28,11 @@ class GoalEditorPage extends ConsumerStatefulWidget {
 }
 
 class _GoalEditorPageState extends ConsumerState<GoalEditorPage> {
-  static const _aimStep = 5;
+  /// The step of the aim for tasks with no schedule to count.
+  static const _shareStep = 0.05;
+
+  /// Above this many sessions, such as a year of them, the aim moves in fives.
+  static const _manySessions = 60;
 
   int step = 0;
   _Source? source;
@@ -39,9 +45,14 @@ class _GoalEditorPageState extends ConsumerState<GoalEditorPage> {
   GoalPeriod period = GoalPeriod.weekly;
   LocalDate? until;
 
-  /// Attendance goals: the aim in percent, and the period the card shows.
-  int aim = 80;
+  /// Attendance goals: the aim as a share of sessions, and the period the
+  /// card shows. The aim is picked in sessions of that period; the share is
+  /// what carries over to other periods.
+  double share = 0.8;
   GoalPeriod shownPeriod = GoalPeriod.monthly;
+
+  /// The days each picked task falls on, kept while the editor is open.
+  final _schedules = <String, List<LocalDate>>{};
   final _name = TextEditingController();
   bool _nameEdited = false;
 
@@ -69,10 +80,10 @@ class _GoalEditorPageState extends ConsumerState<GoalEditorPage> {
     };
   }
 
-  String _periodWord() {
+  String _periodWord([GoalPeriod? of]) {
     final l = context.l10n;
     final f = ref.read(formatsProvider);
-    return switch (period) {
+    return switch (of ?? period) {
       GoalPeriod.daily => l.goalPeriodDay,
       GoalPeriod.weekly => l.goalPeriodWeek,
       GoalPeriod.monthly => l.goalPeriodMonth,
@@ -83,13 +94,59 @@ class _GoalEditorPageState extends ConsumerState<GoalEditorPage> {
     };
   }
 
+  /// An attendance goal with what is picked so far.
+  Goal _attendanceGoal({String title = '', double aim = 0}) {
+    final snapshot = ref.read(plannerSnapshotProvider);
+    // Starts with its first task, so sessions from before the goal was
+    // made count too.
+    final starts = seriesIds.map((id) => seriesStart(snapshot, id)).nonNulls;
+    return Goal(
+      id: newId(),
+      title: title,
+      module: PlannerModule.moduleId,
+      measure: PlannerModule.completionsMeasure,
+      filter: {
+        'targets': [
+          for (final id in seriesIds) {'seriesId': id},
+        ],
+      },
+      aggregation: Aggregation.attendance,
+      comparator: GoalComparator.atLeast,
+      target: aim * 100,
+      period: shownPeriod,
+      start: starts.isEmpty
+          ? ref.read(todayProvider)
+          : starts.reduce(LocalDate.min),
+      createdAt: ref.read(clockProvider)().toUtc(),
+    );
+  }
+
+  /// The most sessions the picked tasks can have in a period of the kind
+  /// shown: what the aim is set out of.
+  int _possibleSessions() {
+    final snapshot = ref.read(plannerSnapshotProvider);
+    return mostSessionsInPeriod(_attendanceGoal(), [
+      for (final id in seriesIds)
+        ..._schedules.putIfAbsent(id, () => seriesSchedule(snapshot, id)),
+    ], ref.read(profileSettingsProvider).weekStart);
+  }
+
+  int _aimCount(int possible) => math.max(1, sessionsForAim(share, possible));
+
+  /// The aim as shown, which is what gets saved. With no schedule there is
+  /// only the share.
+  double get _shownShare {
+    final possible = _possibleSessions();
+    return possible == 0 ? share : _aimCount(possible) / possible;
+  }
+
   void _toName() {
     if (!_nameEdited) {
       final l = context.l10n;
       _name.text = _attendance
           ? l.goalAttendanceNameDefault(
               _subject(),
-              ref.read(formatsProvider).percent(aim / 100),
+              ref.read(formatsProvider).percent(_shownShare),
             )
           : l.goalNameDefault(_subject(), target, _periodWord());
     }
@@ -106,26 +163,7 @@ class _GoalEditorPageState extends ConsumerState<GoalEditorPage> {
     final createdAt = ref.read(clockProvider)().toUtc();
     final Goal goal;
     if (_attendance) {
-      // Starts with its first task, so sessions from before the goal was
-      // made count too.
-      final starts = seriesIds.map((id) => seriesStart(snapshot, id)).nonNulls;
-      goal = Goal(
-        id: newId(),
-        title: title,
-        module: PlannerModule.moduleId,
-        measure: PlannerModule.completionsMeasure,
-        filter: {
-          'targets': [
-            for (final id in seriesIds) {'seriesId': id},
-          ],
-        },
-        aggregation: Aggregation.attendance,
-        comparator: GoalComparator.atLeast,
-        target: aim.toDouble(),
-        period: shownPeriod,
-        start: starts.isEmpty ? today : starts.reduce(LocalDate.min),
-        createdAt: createdAt,
-      );
+      goal = _attendanceGoal(title: title, aim: _shownShare);
     } else {
       goal = Goal(
         id: newId(),
@@ -299,12 +337,23 @@ class _GoalEditorPageState extends ConsumerState<GoalEditorPage> {
     ];
   }
 
-  /// Attendance goals: the share of sessions to aim for, and the period the
+  /// Attendance goals: how many sessions to aim for, and the period the
   /// card shows. The goal itself can be viewed by week, month and year.
   List<Widget> _aim(BuildContext context) {
     final l = context.l10n;
     final f = ref.watch(formatsProvider);
     final theme = Theme.of(context);
+    final possible = _possibleSessions();
+    final count = _aimCount(possible);
+    final inSessions = possible > 0;
+    final canLower = inSessions ? count > 1 : share > _shareStep + 1e-9;
+    final canRaise = inSessions ? count < possible : share < 1 - 1e-9;
+    final stride = possible > _manySessions ? 5 : 1;
+    void step(int by) => setState(() {
+      share = inSessions
+          ? (count + by * stride).clamp(1, possible) / possible
+          : (share + by * _shareStep).clamp(_shareStep, 1.0);
+    });
     return [
       Text(
         l.goalAimBody,
@@ -318,15 +367,15 @@ class _GoalEditorPageState extends ConsumerState<GoalEditorPage> {
         children: [
           IconButton.outlined(
             key: const Key('goal-aim-minus'),
-            onPressed: aim > _aimStep
-                ? () => setState(() => aim -= _aimStep)
-                : null,
+            onPressed: canLower ? () => step(-1) : null,
             icon: const Icon(Icons.remove),
           ),
           SizedBox(
             width: 200,
             child: Text(
-              l.goalAttendance(f.percent(aim / 100)),
+              inSessions
+                  ? l.goalProgress(f.number(count), f.number(possible))
+                  : l.goalAttendance(f.percent(share)),
               key: const Key('goal-aim'),
               textAlign: TextAlign.center,
               style: theme.textTheme.headlineSmall,
@@ -334,11 +383,24 @@ class _GoalEditorPageState extends ConsumerState<GoalEditorPage> {
           ),
           IconButton.outlined(
             key: const Key('goal-aim-plus'),
-            onPressed: aim < 100 ? () => setState(() => aim += _aimStep) : null,
+            onPressed: canRaise ? () => step(1) : null,
             icon: const Icon(Icons.add),
           ),
         ],
       ),
+      if (inSessions) ...[
+        const SizedBox(height: 4),
+        Text(
+          l.goalAimSessions(
+            _periodWord(shownPeriod),
+            f.percent(count / possible),
+          ),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
       const SizedBox(height: 24),
       Text(l.goalShowPeriod, style: theme.textTheme.titleSmall),
       const SizedBox(height: 8),

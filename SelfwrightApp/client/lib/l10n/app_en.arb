@@ -843,7 +843,18 @@
     }
   },
   "goalAimTitle": "Set your aim",
-  "goalAimBody": "Attendance is the share of sessions due so far that you checked off. Skipped sessions don't count against you.",
+  "goalAimBody": "How many sessions do you want to make? Shorter months and other periods keep the same share.",
+  "goalAimSessions": "sessions {period} · {percent}",
+  "@goalAimSessions": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "goalAttendance": "{percent} attendance",
   "@goalAttendance": {
     "placeholders": {
@@ -852,18 +863,15 @@
       }
     }
   },
-  "goalAttendanceAim": "{percent} attendance · aim {aim}",
-  "@goalAttendanceAim": {
+  "goalAim": "Aim {aim}",
+  "@goalAim": {
     "placeholders": {
-      "percent": {
-        "type": "String"
-      },
       "aim": {
         "type": "String"
       }
     }
   },
-  "goalNoneDue": "No sessions due yet · aim {aim}",
+  "goalNoneDue": "No sessions in this period · aim {aim}",
   "@goalNoneDue": {
     "placeholders": {
       "aim": {

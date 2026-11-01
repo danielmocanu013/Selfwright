@@ -337,28 +337,49 @@ int goalStreak(List<PeriodResult> past, GoalProgress current, Goal goal) {
   return streak;
 }
 
+/// How many of [scheduled] sessions reach [aim], a share such as 0.8,
+/// rounded up.
+int sessionsForAim(double aim, int scheduled) =>
+    math.max(0, (aim * scheduled - 1e-9).ceil());
+
+/// The most sessions any period of [goal] holds, from the [days] they fall on:
+/// what an aim is set out of. Daily, that is 7 a week, 31 a month and 366 a
+/// year, whichever period it is now.
+int mostSessionsInPeriod(Goal goal, Iterable<LocalDate> days, int weekStart) {
+  final counts = <LocalDate, int>{};
+  for (final day in days) {
+    final from = windowFor(goal, day, weekStart).from;
+    counts[from] = (counts[from] ?? 0) + 1;
+  }
+  return counts.values.fold(0, math.max);
+}
+
+/// How far [sessions] have come toward an [aim], where 1 is reaching it and
+/// going past it counts. Null when the period has no session.
+double? aimProgress(SessionCount sessions, double aim) {
+  final aimed = sessionsForAim(aim, sessions.whole);
+  return aimed == 0 ? null : sessions.attended / aimed;
+}
+
 /// Sessions of everything an attendance goal follows, between two dates.
 typedef SessionsBetween = SessionCount Function(LocalDate from, LocalDate to);
 
 /// How [sessions] stand against an attendance [aim], a share such as 0.8.
 ///
-/// Met once the aim is secure: enough sessions attended that it holds even
-/// if every remaining one is missed. Until then on track while the
-/// sessions due so far reach the aim; before any is due, nothing is behind.
+/// Met once the aim is reached. Until then on track while no more sessions
+/// are missed than it has room for. Those from before the task started were
+/// never missed, so starting partway through a period is not falling behind.
 GoalStatus attendanceStatus(SessionCount sessions, double aim) {
-  if (sessions.scheduled > 0 &&
-      sessions.attended + 1e-9 >= aim * sessions.scheduled) {
-    return GoalStatus.met;
-  }
-  final rate = sessions.rate;
-  return rate == null || rate + 1e-9 >= aim
-      ? GoalStatus.onTrack
-      : GoalStatus.behind;
+  final aimed = sessionsForAim(aim, sessions.whole);
+  if (aimed > 0 && sessions.attended >= aimed) return GoalStatus.met;
+  return sessions.missed > sessions.whole - aimed
+      ? GoalStatus.behind
+      : GoalStatus.onTrack;
 }
 
 /// Attendance in the period containing [now]: the goal's own, or [period].
-/// The value is the sessions attended and the target those scheduled; the
-/// ring shows the share of due sessions attended.
+/// The value is the sessions attended and the target those the aim asks for,
+/// out of every session in the period; the ring shows how far along that is.
 GoalProgress evaluateAttendance(
   Goal goal, {
   required SessionsBetween sessions,
@@ -369,22 +390,24 @@ GoalProgress evaluateAttendance(
   final today = LocalDate.of(now);
   final window = windowFor(goal, today, weekStart, period);
   final count = sessions(window.from, window.to);
+  final aimed = sessionsForAim(goal.aim, count.whole);
   return GoalProgress(
     window: window,
     value: count.attended.toDouble(),
-    target: count.scheduled.toDouble(),
-    progress: count.rate ?? 0,
+    target: aimed.toDouble(),
+    progress: aimProgress(count, goal.aim) ?? 0,
     status: today < goal.start
         ? GoalStatus.notStarted
         : attendanceStatus(count, goal.aim),
-    remaining: count.upcoming.toDouble(),
+    remaining: math.max(0, aimed - count.attended).toDouble(),
     sessions: count,
   );
 }
 
 /// Finished periods of an attendance goal, newest last, up to [limit]. A
-/// period is met when the sessions due in it reached the aim; one with
-/// nothing due, such as a week of skips, is met too.
+/// period is met when enough of its sessions were attended to reach the aim,
+/// out of the whole period; one with none, such as a week of skips, is met
+/// too.
 List<PeriodResult> pastAttendance(
   Goal goal, {
   required SessionsBetween sessions,
@@ -399,12 +422,11 @@ List<PeriodResult> pastAttendance(
     window = windowFor(goal, window.from.addDays(-1), weekStart, period);
     if (window.to < goal.start) break;
     final count = sessions(window.from, window.to);
-    final rate = count.rate;
     results.add(
       PeriodResult(
         window,
         count.attended.toDouble(),
-        rate == null || rate + 1e-9 >= goal.aim,
+        (aimProgress(count, goal.aim) ?? 1) >= 1,
         sessions: count,
       ),
     );

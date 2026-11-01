@@ -88,7 +88,8 @@ class _RingPainter extends CustomPainter {
       old.progress != progress || old.color != color || old.track != track;
 }
 
-/// One task of an attendance goal: its name, sessions and attendance.
+/// One task of an attendance goal: its name, its sessions out of the whole
+/// period, and how far along its share of the aim it is.
 class GoalTargetRow extends StatelessWidget {
   const GoalTargetRow({super.key, required this.target, required this.formats});
 
@@ -99,11 +100,13 @@ class GoalTargetRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final sessions = target.sessions;
-    final rate = sessions.rate;
+    final progress = target.aimed == 0
+        ? null
+        : sessions.attended / target.aimed;
     return Row(
       children: [
         GoalRing(
-          progress: rate ?? 0,
+          progress: progress ?? 0,
           status: target.status,
           size: 18,
           stroke: 3,
@@ -121,7 +124,7 @@ class GoalTargetRow extends StatelessWidget {
         Text(
           context.l10n.goalProgress(
             formats.number(sessions.attended),
-            formats.number(sessions.scheduled),
+            formats.number(sessions.whole),
           ),
           style: theme.textTheme.bodySmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
@@ -130,7 +133,7 @@ class GoalTargetRow extends StatelessWidget {
         SizedBox(
           width: 68,
           child: Text(
-            rate == null ? '–' : formats.percent(rate, decimals: 2),
+            progress == null ? '–' : formats.percent(progress, decimals: 2),
             textAlign: TextAlign.end,
             style: theme.textTheme.labelLarge,
           ),
@@ -169,7 +172,8 @@ String goalPeriodText(
   GoalPeriod.untilDate => l.periodByDate(f.shortDate(goal.end ?? goal.start)),
 };
 
-/// "6 of 15 this month"
+/// "6 of 15 this month". Attendance goals count out of the whole period,
+/// not the aim, which has a line of its own.
 String goalValueText(
   AppLocalizations l,
   Formats f,
@@ -177,29 +181,28 @@ String goalValueText(
   Goal goal, [
   GoalPeriod? period,
 ]) =>
-    '${l.goalProgress(f.number(p.value), f.number(p.target))} '
+    '${l.goalProgress(f.number(p.value), f.number(p.sessions?.whole ?? p.target))} '
     '${goalPeriodText(l, f, goal, period)}';
 
-/// "68.75% attendance · aim 80%"
-String goalAttendanceText(
+/// "Aim 4 of 7", out of every session in the period.
+String goalAimText(
   AppLocalizations l,
   Formats f,
   SessionCount sessions,
   Goal goal,
-) {
-  final aim = f.percent(goal.aim);
-  final rate = sessions.rate;
-  return rate == null
-      ? l.goalNoneDue(aim)
-      : l.goalAttendanceAim(f.percent(rate, decimals: 2), aim);
-}
+) => sessions.whole == 0
+    ? l.goalNoneDue(f.percent(goal.aim))
+    : l.goalAim(
+        l.goalProgress(
+          f.number(sessionsForAim(goal.aim, sessions.whole)),
+          f.number(sessions.whole),
+        ),
+      );
 
-/// The figure inside a goal's ring: the attendance of an attendance goal,
-/// otherwise how far along the target it is.
+/// The figure inside a goal's ring: how far along the target it is.
 String goalRingText(Formats f, GoalProgress p, Goal goal) {
   if (!goal.isAttendance) {
     return '${(p.progress.clamp(0, 9.99) * 100).round()}%';
   }
-  final rate = p.sessions?.rate;
-  return rate == null ? '–' : f.percent(rate);
+  return p.target == 0 ? '–' : f.percent(p.progress);
 }

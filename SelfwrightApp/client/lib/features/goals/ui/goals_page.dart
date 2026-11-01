@@ -161,7 +161,7 @@ class GoalCard extends ConsumerWidget {
                         Text(goalValueText(l, f, p, view.goal)),
                         if (sessions != null)
                           Text(
-                            goalAttendanceText(l, f, sessions, view.goal),
+                            goalAimText(l, f, sessions, view.goal),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
@@ -276,14 +276,16 @@ class _GoalDetailState extends ConsumerState<_GoalDetail> {
         sessions: p.sessions,
       ),
     ];
-    // Attendance bars show the share attended; others the value against
-    // the target or the largest value.
+    // Attendance bars show how far toward the aim a period got; others the
+    // value against the target or the largest value.
+    double? towardAim(PeriodResult h) =>
+        aimProgress(h.sessions ?? SessionCount.none, goal.aim);
     double barValue(PeriodResult h) =>
-        goal.isAttendance ? (h.sessions?.rate ?? 0) : h.value;
+        goal.isAttendance ? (towardAim(h) ?? 0) : h.value;
     String barLabel(PeriodResult h) {
       if (!goal.isAttendance) return f.number(h.value);
-      final rate = h.sessions?.rate;
-      return rate == null ? '–' : f.percent(rate);
+      final toward = towardAim(h);
+      return toward == null ? '–' : f.percent(toward);
     }
 
     final maxValue = goal.isAttendance
@@ -335,7 +337,7 @@ class _GoalDetailState extends ConsumerState<_GoalDetail> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          goalAttendanceText(
+                          goalAimText(
                             l,
                             f,
                             p.sessions ?? SessionCount.none,
