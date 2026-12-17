@@ -1,6 +1,29 @@
 {
   "version": "0.2.0",
+  "inputs": [
+    {
+      "id": "style",
+      "type": "pickString",
+      "description": "Which style?",
+      "default": "lib/main.dart",
+      "options": [
+        { "label": "default: the app as it is", "value": "lib/main.dart" },
+        { "label": "amber: amber on black, monospaced, like an old terminal", "value": "styles/amber/main.dart" },
+        { "label": "aurora: glass panels over a glowing gradient", "value": "styles/aurora/main.dart" },
+        { "label": "ink: warm paper and serif type, like a printed journal", "value": "styles/ink/main.dart" },
+        { "label": "pop: bright yellow, thick borders, hard shadows", "value": "styles/pop/main.dart" }
+      ]
+    }
+  ],
   "configurations": [
+    {
+      "name": "Selfwright (pick a style)",
+      "type": "dart",
+      "request": "launch",
+      "program": "${input:style}",
+      "deviceId": "emulator-5554",
+      "preLaunchTask": "Start the emulator"
+    },
     {
       "name": "Selfwright (emulator)",
       "type": "dart",

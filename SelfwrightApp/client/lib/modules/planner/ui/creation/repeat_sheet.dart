@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/context.dart';
 import '../../../../app/providers.dart';
+import '../../../../app/style.dart';
 import '../../../../core/recurrence/repeat_rule.dart';
 import '../../../../core/time/local_date.dart';
 import '../../domain/event.dart';
@@ -38,7 +39,7 @@ Future<RepeatChoice?> showRepeatSheet(
   BuildContext context, {
   required LocalDate anchor,
   required EventFields current,
-}) => showModalBottomSheet<RepeatChoice>(
+}) => showAppSheet<RepeatChoice>(
   context: context,
   isScrollControlled: true,
   builder: (context) => _RepeatSheet(anchor: anchor, current: current),

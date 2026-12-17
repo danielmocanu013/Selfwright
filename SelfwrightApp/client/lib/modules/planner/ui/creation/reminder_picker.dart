@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/context.dart';
 import '../../../../app/providers.dart';
+import '../../../../app/style.dart';
 import '../../domain/event.dart';
 import '../labels.dart';
 import 'pickers.dart';
@@ -14,7 +15,7 @@ import 'pickers.dart';
 Future<ReminderOffset?> pickCustomReminder(
   BuildContext context, {
   required bool timed,
-}) => showModalBottomSheet<ReminderOffset>(
+}) => showAppSheet<ReminderOffset>(
   context: context,
   useRootNavigator: true,
   isScrollControlled: true,

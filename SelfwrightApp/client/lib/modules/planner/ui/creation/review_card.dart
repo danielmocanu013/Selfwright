@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/context.dart';
 import '../../../../app/providers.dart';
 import '../../../../app/reminder_permissions.dart';
+import '../../../../app/style.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../../core/time/time_zones.dart';
 import '../../data/planner_repository.dart';
@@ -442,7 +443,7 @@ class _ReviewCardPageState extends ConsumerState<ReviewCardPage> {
     final l = context.l10n;
     final today = ref.read(todayProvider);
     final weekStart = ref.read(profileSettingsProvider).weekStart;
-    final result = await showModalBottomSheet<(bool, LocalDate?)>(
+    final result = await showAppSheet<(bool, LocalDate?)>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(
@@ -563,7 +564,7 @@ class _ReviewCardPageState extends ConsumerState<ReviewCardPage> {
 
   Future<void> _editDuration() async {
     final l = context.l10n;
-    final picked = await showModalBottomSheet<int>(
+    final picked = await showAppSheet<int>(
       context: context,
       builder: (context) => SafeArea(
         child: Padding(
@@ -611,7 +612,7 @@ class _ReviewCardPageState extends ConsumerState<ReviewCardPage> {
 
   Future<void> _editTimeMode() async {
     final l = context.l10n;
-    final fixed = await showModalBottomSheet<bool>(
+    final fixed = await showAppSheet<bool>(
       context: context,
       builder: (context) => SafeArea(
         child: Column(

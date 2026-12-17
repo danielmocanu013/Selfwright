@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/backup_nudge.dart';
 import '../../../app/context.dart';
+import '../../../app/style.dart';
 import '../../../core/device/device_settings.dart';
 import '../../../features/goals/ui/inline_goals.dart';
 import '../planner_providers.dart';
@@ -16,6 +17,21 @@ class PlannerPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final layout = activeStyle.planner;
+    if (layout != null) {
+      return Scaffold(
+        body: layout(
+          context,
+          const PlannerParts(
+            controls: _Header(),
+            dates: DateStrip(),
+            goals: InlineGoals(moduleId: 'planner'),
+            nudge: BackupNudge(),
+            panels: _Panels(),
+          ),
+        ),
+      );
+    }
     return const Scaffold(
       body: Column(
         children: [
@@ -56,6 +72,24 @@ class _Header extends ConsumerWidget {
     void refuse() => ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(l.keepOnePanel)));
+    final custom = activeStyle.plannerControls;
+    if (custom != null) {
+      return custom(
+        context,
+        PlannerControls(
+          range: layout.range,
+          showTimeline: layout.showTimeline,
+          showTodo: layout.showTodo,
+          onRange: controller.setRange,
+          onTimeline: () {
+            if (!controller.toggleTimeline()) refuse();
+          },
+          onTodo: () {
+            if (!controller.toggleTodo()) refuse();
+          },
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
       child: Wrap(

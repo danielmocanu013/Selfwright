@@ -2,7 +2,10 @@
 
     python scripts/run.py                  pick from a menu
     python scripts/run.py run              the app on the emulator (r, R, q)
+    python scripts/run.py run --style ink  the same, wearing a style from styles/
     python scripts/run.py run --release    extra flags go to Flutter
+    python scripts/run.py phone            install on the phone, keeping its data
+    python scripts/run.py phone --style ink
     python scripts/run.py test             unit and widget tests
 
 Finds Flutter like scripts/flutter.ps1 does. Set SELFWRIGHT_AVD to use
@@ -22,6 +25,8 @@ from typing import Callable
 
 PROJECT = Path(__file__).resolve().parent.parent
 PACKAGE = "app.selfwright.selfwright"
+STYLES = PROJECT / "styles"
+DEFAULT_STYLE = "default"
 AVD = os.environ.get("SELFWRIGHT_AVD", "Medium_Phone_API_37.0")
 SMOKE_TEST = "integration_test/app_smoke_test.dart"
 WINDOWS = os.name == "nt"
@@ -111,6 +116,23 @@ def running_emulator(adb: Path) -> str | None:
     return None
 
 
+def launch_emulator() -> subprocess.Popen:
+    """Starts the emulator without waiting for Flutter to finish. It gets its
+    own process group, so a Ctrl+C here doesn't take the emulator down too."""
+    return subprocess.Popen(
+        [str(find_flutter()), "emulators", "--launch", AVD],
+        cwd=PROJECT,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=(
+            subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
+            if WINDOWS
+            else 0
+        ),
+    )
+
+
 def ensure_emulator() -> str:
     """Starts the emulator if none is running and waits until it has
     booted. Returns its device id, such as emulator-5554."""
@@ -118,13 +140,14 @@ def ensure_emulator() -> str:
     device = running_emulator(adb)
     if not device:
         print(f"Starting the emulator {AVD}...")
-        if flutter("emulators", "--launch", AVD) != 0:
-            raise RunnerError(f"The emulator {AVD} could not be launched.")
+        launcher = launch_emulator()
         for _ in range(POLL_ATTEMPTS):
             time.sleep(POLL_SECONDS)
             device = running_emulator(adb)
             if device:
                 break
+            if launcher.poll() not in (None, 0):
+                raise RunnerError(f"The emulator {AVD} could not be launched.")
         else:
             raise RunnerError(
                 f"The emulator {AVD} did not come up. Start it from Android "
@@ -150,10 +173,107 @@ def ensure_emulator() -> str:
 # ---------------------------------------------------------------------------
 
 
+def find_styles() -> list[tuple[str, str]]:
+    """Each folder in styles/ with a main.dart is a look to run, and the first
+    line of that file says what it is. Returns (name, description)."""
+    found = []
+    for folder in sorted(STYLES.iterdir()) if STYLES.is_dir() else []:
+        entry = folder / "main.dart"
+        if entry.is_file():
+            first = entry.read_text(encoding="utf-8").splitlines()[0]
+            found.append((folder.name, first.lstrip("/ ").strip()))
+    return found
+
+
+def take_style(extra: list[str]) -> tuple[list[str], list[str]]:
+    """Pulls --style NAME out of the flags. Returns Flutter's flags for that
+    style, which are none for the default, and the flags that are left."""
+    rest = list(extra)
+    name = DEFAULT_STYLE
+    for index, flag in enumerate(rest):
+        if flag == "--style" and index + 1 < len(rest):
+            name = rest[index + 1]
+            del rest[index : index + 2]
+            break
+        if flag.startswith("--style="):
+            name = flag.partition("=")[2]
+            del rest[index]
+            break
+    if name == DEFAULT_STYLE:
+        return [], rest
+    names = [style for style, _ in find_styles()]
+    if name not in names:
+        raise RunnerError(
+            f"There is no style called {name}. "
+            f"Choose from: {', '.join([DEFAULT_STYLE, *names])}."
+        )
+    return ["-t", f"styles/{name}/main.dart"], rest
+
+
+def style_label(flags: list[str]) -> str:
+    """Says which entry point will run, so a wrong one is easy to spot."""
+    return f"the {flags[1]} entry point" if flags else "the default entry point, lib/main.dart"
+
+
+def close_previous_app(device: str) -> None:
+    """The emulator resumes as it was left, with the last style still open,
+    which looks like the new one failed. Only ever used on the emulator."""
+    subprocess.run(
+        [str(find_adb()), "-s", device, "shell", "am", "force-stop", PACKAGE],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        check=False,
+    )
+
+
 def run_app(extra: list[str]) -> int:
+    style, rest = take_style(extra)
     device = ensure_emulator()
-    print(f"Running Selfwright on {device}. Press r to hot reload, R to restart, q to quit.")
-    return flutter("run", "-d", device, *extra)
+    close_previous_app(device)
+    print(f"Running Selfwright on {device} from {style_label(style)}.")
+    print("Still working: the app opens on the emulator after the Installing step.")
+    print("Once it does, press r to hot reload, R to restart, q to quit.")
+    return flutter("run", "-d", device, *style, *rest)
+
+
+def connected_phone(adb: Path) -> str:
+    result = subprocess.run(
+        [str(adb), "devices"], capture_output=True, text=True, check=False
+    )
+    phones = [
+        line.split()
+        for line in result.stdout.splitlines()[1:]
+        if line.strip() and not line.startswith("emulator-")
+    ]
+    for phone, state in phones:
+        if state == "device":
+            return phone
+    if phones:
+        raise RunnerError(
+            "The phone is connected but not ready. Unlock it and allow USB debugging."
+        )
+    raise RunnerError("No phone is connected.")
+
+
+def install_on_phone(extra: list[str]) -> int:
+    """Installs a release build over what is there, then opens it. Uses adb
+    rather than flutter run, which can uninstall the app, and with it the
+    phone's only copy of the data, when an install fails."""
+    style, rest = take_style(extra)
+    adb = find_adb()
+    phone = connected_phone(adb)
+    print(f"Building Selfwright for {phone} from {style_label(style)}.")
+    code = flutter("build", "apk", "--release", *style, *rest)
+    if code != 0:
+        return code
+    apk = PROJECT / "build" / "app" / "outputs" / "flutter-apk" / "app-release.apk"
+    code = subprocess.run([str(adb), "-s", phone, "install", "-r", str(apk)]).returncode
+    if code != 0:
+        return code
+    return subprocess.run(
+        [str(adb), "-s", phone, "shell", "am", "start", "-n", f"{PACKAGE}/.MainActivity"],
+        stdout=subprocess.DEVNULL,
+    ).returncode
 
 
 def start_emulator(extra: list[str]) -> int:
@@ -197,6 +317,7 @@ Action = Callable[[list[str]], int]
 # Command name, menu label, action. The menu shows them in this order.
 ACTIONS: list[tuple[str, str, Action]] = [
     ("run", "Run the app on the emulator (hot reload)", run_app),
+    ("phone", "Install the app on the phone (keeps its data)", install_on_phone),
     ("emulator", "Start the emulator", start_emulator),
     ("test", "Run all tests", run_tests),
     ("smoke", "Run the smoke test on the emulator", run_smoke_test),
@@ -206,6 +327,9 @@ ACTIONS: list[tuple[str, str, Action]] = [
     ("clear", "Clear app data on the emulator", clear_app_data),
 ]
 BY_NAME = {name: action for name, _, action in ACTIONS}
+
+# The actions that ask which style to use when started from the menu.
+STYLED = {"run", "phone"}
 
 
 # ---------------------------------------------------------------------------
@@ -242,6 +366,31 @@ def choose() -> str | None:
             print("Type a number from the list, or q to quit.")
 
 
+def choose_style() -> str | None:
+    """Asks for a style. Returns None to go back to the menu."""
+    choices = [(DEFAULT_STYLE, "The app as it is."), *find_styles()]
+    width = max(len(name) for name, _ in choices)
+    print("\nWhich style?")
+    for number, (name, description) in enumerate(choices, start=1):
+        print(f"  {number}. {name.ljust(width)}  {description}")
+    print("  b. Back")
+    names = [name for name, _ in choices]
+    while True:
+        try:
+            answer = input("Choose [1]: ").strip().lower()
+        except EOFError:
+            return None
+        if answer in ("b", "back", "q"):
+            return None
+        if not answer:
+            return DEFAULT_STYLE
+        if answer.isdigit() and 1 <= int(answer) <= len(choices):
+            return names[int(answer) - 1]
+        if answer in names:
+            return answer
+        print("Type a number from the list, or b to go back.")
+
+
 def perform(name: str, extra: list[str]) -> int:
     try:
         return BY_NAME[name](extra)
@@ -274,8 +423,20 @@ def main(argv: list[str]) -> int:
             return 0
         if name is None:
             return 0
-        code = perform(name, [])
-        if code != 0:
+        extra = []
+        if name in STYLED:
+            try:
+                style = choose_style()
+            except KeyboardInterrupt:
+                print()
+                continue
+            if style is None:
+                continue
+            extra = ["--style", style]
+        code = perform(name, extra)
+        if code == 130:
+            print("Stopped before it finished.")
+        elif code != 0:
             print(f"Finished with exit code {code}.")
 
 

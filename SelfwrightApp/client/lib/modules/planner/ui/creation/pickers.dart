@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/context.dart';
+import '../../../../app/style.dart';
+import '../../../../app/theme.dart';
 import '../../../../core/time/local_date.dart';
 import '../../../../core/time/time_zones.dart';
 import '../labels.dart';
@@ -102,7 +104,7 @@ class _DurationDialogState extends State<_DurationDialog> {
 
 /// A searchable list of time zones.
 Future<String?> pickTimeZone(BuildContext context, String? current) =>
-    showModalBottomSheet<String>(
+    showAppSheet<String>(
       context: context,
       isScrollControlled: true,
       builder: (context) => _ZoneSheet(current: current),
@@ -181,7 +183,9 @@ class ChoiceTile extends StatelessWidget {
       child: Material(
         color: selected ? colors.primaryContainer : colors.surfaceContainerLow,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(
+            PlannerShapes.of(context).tileRadius,
+          ),
           side: BorderSide(
             color: selected ? colors.primary : colors.outlineVariant,
           ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/context.dart';
 import '../../../app/providers.dart';
+import '../../../app/style.dart';
 import '../../../app/theme.dart';
 import '../../../core/modules/app_module.dart';
 import '../domain/goal.dart';
@@ -75,7 +76,7 @@ class NewGoalButton extends ConsumerWidget {
 Future<void> startGoalCreation(BuildContext context, WidgetRef ref) async {
   final l = context.l10n;
   if (ref.read(activeGoalsProvider).length >= freeActiveGoals) {
-    await showModalBottomSheet<void>(
+    await showAppSheet<void>(
       context: context,
       useRootNavigator: true,
       builder: (context) => SafeArea(
@@ -131,7 +132,9 @@ class GoalCard extends ConsumerWidget {
     return Card.outlined(
       margin: const EdgeInsets.only(bottom: 12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(
+          PlannerShapes.of(context).blockRadius,
+        ),
         onTap: () => _showDetail(context, goalId),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -227,7 +230,9 @@ class _StatusChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(
+          PlannerShapes.of(context).chipRadius,
+        ),
       ),
       child: Text(
         text,
@@ -238,7 +243,7 @@ class _StatusChip extends StatelessWidget {
 }
 
 Future<void> _showDetail(BuildContext context, String goalId) =>
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,

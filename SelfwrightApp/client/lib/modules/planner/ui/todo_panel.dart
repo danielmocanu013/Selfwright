@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/context.dart';
 import '../../../app/providers.dart';
+import '../../../app/style.dart';
 import '../../../app/theme.dart';
 import '../../../core/device/device_settings.dart';
 import '../../../core/modules/app_module.dart';
@@ -433,7 +434,7 @@ class TodoRow extends ConsumerWidget {
   ) async {
     final l = context.l10n;
     final today = container.read(todayProvider);
-    final choice = await showModalBottomSheet<String>(
+    final choice = await showAppSheet<String>(
       context: context,
       useRootNavigator: true,
       builder: (context) => SafeArea(

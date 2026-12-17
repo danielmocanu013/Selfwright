@@ -318,6 +318,7 @@ class _Block extends ConsumerWidget {
     final f = ref.watch(formatsProvider);
     final theme = Theme.of(context);
     final planner = PlannerColors.of(context);
+    final shapes = PlannerShapes.of(context);
     final o = entry.occurrence;
     final routine = o.kind == EventKind.routine;
     final textColor = routine ? planner.routineText : planner.planText;
@@ -388,14 +389,17 @@ class _Block extends ConsumerWidget {
         ? DashedBorder(
             color: planner.routineBorder,
             fill: planner.routineFill,
-            radius: 12,
+            radius: shapes.blockRadius,
             child: content,
           )
         : DecoratedBox(
             decoration: BoxDecoration(
               color: planner.planFill,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: planner.planBorder, width: 1.4),
+              borderRadius: BorderRadius.circular(shapes.blockRadius),
+              border: Border.all(
+                color: planner.planBorder,
+                width: shapes.blockBorder,
+              ),
             ),
             child: content,
           );
@@ -407,7 +411,7 @@ class _Block extends ConsumerWidget {
         type: MaterialType.transparency,
         child: InkWell(
           key: Key('block-${o.key}'),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(shapes.blockRadius),
           onTap: () => showOccurrenceSheet(context, o),
           child: Opacity(opacity: o.isResolved ? 0.7 : 1, child: block),
         ),
@@ -427,11 +431,12 @@ class _FeedBlock extends ConsumerWidget {
     final modules = ref.watch(enabledModulesProvider);
     final module = modules.where((m) => m.id == item.moduleId).firstOrNull;
     final feed = feedFor(modules, item.moduleId);
+    final radius = BorderRadius.circular(PlannerShapes.of(context).blockRadius);
     return Material(
       color: theme.colorScheme.secondaryContainer,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: radius,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: radius,
         onTap: feed == null ? null : () => feed.open(context, ref, item),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),

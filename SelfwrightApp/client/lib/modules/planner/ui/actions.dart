@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/context.dart';
 import '../../../app/providers.dart';
+import '../../../app/style.dart';
 import '../../../core/time/local_date.dart';
 import '../data/planner_repository.dart';
 import '../domain/occurrence.dart';
@@ -25,7 +26,7 @@ Future<EditScope?> askScope(
   bool allowSingle = true,
 }) {
   final l = context.l10n;
-  return showModalBottomSheet<EditScope>(
+  return showAppSheet<EditScope>(
     context: context,
     useRootNavigator: true,
     builder: (context) => SafeArea(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/context.dart';
 import '../../../app/providers.dart';
+import '../../../app/style.dart';
 import '../../../app/theme.dart';
 import '../../../core/device/device_settings.dart';
 import '../../../core/time/local_date.dart';
@@ -66,8 +67,8 @@ class DateStrip extends ConsumerWidget {
             ),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
+            duration: activeStyle.calendarDuration,
+            curve: activeStyle.calendarCurve,
             alignment: Alignment.topCenter,
             child: showGrid
                 ? _MonthGrid(
@@ -223,6 +224,7 @@ class _DayCell extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final planner = PlannerColors.of(context);
+    final dayRadius = PlannerShapes.of(context).dayRadius;
     final m = marker;
     return InkWell(
       key: Key('day-${day.toIso()}'),
@@ -248,7 +250,12 @@ class _DayCell extends ConsumerWidget {
                 height: compact ? 30 : 36,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
+                  shape: dayRadius == null
+                      ? BoxShape.circle
+                      : BoxShape.rectangle,
+                  borderRadius: dayRadius == null
+                      ? null
+                      : BorderRadius.circular(dayRadius),
                   color: selected ? colors.primaryContainer : null,
                   border: selected
                       ? Border.all(color: colors.primary, width: 1.5)

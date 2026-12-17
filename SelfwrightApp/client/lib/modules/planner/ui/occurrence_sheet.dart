@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/context.dart';
 import '../../../app/providers.dart';
+import '../../../app/style.dart';
 import '../../../app/theme.dart';
 import '../domain/event.dart';
 import '../domain/occurrence.dart';
@@ -12,7 +13,7 @@ import 'labels.dart';
 
 /// Details and actions for one occurrence.
 Future<void> showOccurrenceSheet(BuildContext context, Occurrence o) =>
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,

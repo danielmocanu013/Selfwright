@@ -59,6 +59,48 @@ class PlannerColors extends ThemeExtension<PlannerColors> {
   }
 }
 
+/// Corners and line weights that widgets draw themselves. These defaults are
+/// the app's own look, which sets none; only a style template replaces them.
+@immutable
+class PlannerShapes extends ThemeExtension<PlannerShapes> {
+  const PlannerShapes({
+    this.blockRadius = 12,
+    this.blockBorder = 1.4,
+    this.chipRadius = 8,
+    this.checkRadius = 7,
+    this.checkBorder = 1.6,
+    this.tileRadius = 18,
+    this.dayRadius,
+  });
+
+  /// Timeline blocks and goal cards.
+  final double blockRadius;
+  final double blockBorder;
+
+  /// Status chips.
+  final double chipRadius;
+
+  /// Check boxes.
+  final double checkRadius;
+  final double checkBorder;
+
+  /// The large choices in guided creation.
+  final double tileRadius;
+
+  /// The marker on the selected day; null for a circle.
+  final double? dayRadius;
+
+  static PlannerShapes of(BuildContext context) =>
+      Theme.of(context).extension<PlannerShapes>() ?? const PlannerShapes();
+
+  @override
+  PlannerShapes copyWith() => this;
+
+  @override
+  PlannerShapes lerp(PlannerShapes? other, double t) =>
+      t < 0.5 ? this : other ?? this;
+}
+
 ThemeData appTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final colors = ColorScheme.fromSeed(

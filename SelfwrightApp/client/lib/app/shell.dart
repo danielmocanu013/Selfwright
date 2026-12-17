@@ -7,6 +7,7 @@ import '../features/settings/backup_flows.dart';
 import '../modules/planner/ui/actions.dart';
 import 'context.dart';
 import 'providers.dart';
+import 'style.dart';
 
 /// The fixed frame around every module: the top bar and the module bar.
 class AppShell extends ConsumerWidget {
@@ -30,20 +31,61 @@ class AppShell extends ConsumerWidget {
     final overflow = enabled.length > maxBarItems;
     final inBar = overflow ? enabled.take(maxBarItems - 1).toList() : enabled;
     final barIndex = inBar.indexOf(current);
+    final settings = IconButton(
+      key: const Key('open-settings'),
+      tooltip: l.settingsTooltip,
+      onPressed: () => context.push('/settings'),
+      icon: const Icon(Icons.settings_outlined),
+    );
+    void selectTab(int i) {
+      if (i >= inBar.length) {
+        _showMore(context, registered, enabled.skip(inBar.length).toList());
+      } else {
+        shell.goBranch(
+          registered.indexOf(inBar[i]),
+          initialLocation: inBar[i] == current,
+        );
+      }
+    }
+
+    final frame = activeStyle.shell;
+    if (frame != null) {
+      return frame(
+        context,
+        ShellParts(
+          title: current.title(context),
+          account: const _AccountButton(),
+          settings: settings,
+          body: shell,
+          addButton: current.addButton(context),
+          tabs: enabled.length < 2
+              ? const []
+              : [
+                  for (final m in inBar)
+                    ShellTab(
+                      key: Key('nav-${m.id}'),
+                      icon: m.icon,
+                      selectedIcon: m.selectedIcon,
+                      label: m.label(l),
+                    ),
+                  if (overflow)
+                    ShellTab(
+                      icon: Icons.more_horiz,
+                      selectedIcon: Icons.more_horiz,
+                      label: l.moreModules,
+                    ),
+                ],
+          selectedTab: barIndex < 0 ? inBar.length : barIndex,
+          onTab: selectTab,
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
         leading: const _AccountButton(),
         title: current.title(context),
-        actions: [
-          IconButton(
-            key: const Key('open-settings'),
-            tooltip: l.settingsTooltip,
-            onPressed: () => context.push('/settings'),
-            icon: const Icon(Icons.settings_outlined),
-          ),
-          const SizedBox(width: 4),
-        ],
+        actions: [settings, const SizedBox(width: 4)],
       ),
       body: shell,
       floatingActionButton: current.addButton(context),
@@ -52,20 +94,7 @@ class AppShell extends ConsumerWidget {
           ? null
           : NavigationBar(
               selectedIndex: barIndex < 0 ? inBar.length : barIndex,
-              onDestinationSelected: (i) {
-                if (i >= inBar.length) {
-                  _showMore(
-                    context,
-                    registered,
-                    enabled.skip(inBar.length).toList(),
-                  );
-                } else {
-                  shell.goBranch(
-                    registered.indexOf(inBar[i]),
-                    initialLocation: inBar[i] == current,
-                  );
-                }
-              },
+              onDestinationSelected: selectTab,
               destinations: [
                 for (final m in inBar)
                   NavigationDestination(
@@ -90,7 +119,7 @@ class AppShell extends ConsumerWidget {
     List<AppModule> rest,
   ) {
     final l = context.l10n;
-    showModalBottomSheet<void>(
+    showAppSheet<void>(
       context: context,
       useRootNavigator: true,
       builder: (sheet) => SafeArea(
@@ -125,7 +154,7 @@ class _AccountButton extends StatelessWidget {
     return IconButton(
       key: const Key('account-button'),
       tooltip: l.accountTooltip,
-      onPressed: () => showModalBottomSheet<void>(
+      onPressed: () => showAppSheet<void>(
         context: context,
         useRootNavigator: true,
         builder: (_) => const _AccountSheet(),

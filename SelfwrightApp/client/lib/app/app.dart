@@ -12,7 +12,7 @@ import 'launch/lock_gate.dart';
 import 'providers.dart';
 import 'reminders.dart';
 import 'router.dart';
-import 'theme.dart';
+import 'style.dart';
 
 class SelfwrightApp extends ConsumerStatefulWidget {
   const SelfwrightApp({super.key});
@@ -94,8 +94,8 @@ class _SelfwrightAppState extends ConsumerState<SelfwrightApp>
     return MaterialApp.router(
       title: 'Selfwright',
       debugShowCheckedModeBanner: false,
-      theme: appTheme(Brightness.light),
-      darkTheme: appTheme(Brightness.dark),
+      theme: activeStyle.theme(Brightness.light),
+      darkTheme: activeStyle.theme(Brightness.dark),
       themeMode: switch (theme) {
         AppTheme.system => ThemeMode.system,
         AppTheme.light => ThemeMode.light,
@@ -112,7 +112,13 @@ class _SelfwrightAppState extends ConsumerState<SelfwrightApp>
             ref.watch(plannerLoadedProvider) &&
             ref.watch(profileSettingsLoadedProvider);
         if (!ready) return const _Splash();
-        return LockGate(child: child ?? const SizedBox.shrink());
+        final screens = LockGate(child: child ?? const SizedBox.shrink());
+        final backdrop = activeStyle.backdrop;
+        if (backdrop == null) return screens;
+        return Stack(
+          fit: StackFit.expand,
+          children: [backdrop(context), screens],
+        );
       },
     );
   }

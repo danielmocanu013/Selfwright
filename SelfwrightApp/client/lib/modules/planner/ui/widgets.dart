@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../app/theme.dart';
+
 /// Below this width a planner panel switches to its compact header, hint
 /// and hour labels, as happens side by side on a phone.
 const narrowPanelWidth = 300.0;
@@ -123,6 +125,7 @@ class CheckToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final tint = color ?? colors.primary;
+    final shapes = PlannerShapes.of(context);
     return Semantics(
       checked: checked,
       button: true,
@@ -137,10 +140,10 @@ class CheckToggle extends StatelessWidget {
             height: 22,
             decoration: BoxDecoration(
               color: checked ? tint : Colors.transparent,
-              borderRadius: BorderRadius.circular(7),
+              borderRadius: BorderRadius.circular(shapes.checkRadius),
               border: Border.all(
                 color: checked || skipped ? tint : colors.outline,
-                width: 1.6,
+                width: shapes.checkBorder,
               ),
             ),
             child: checked
